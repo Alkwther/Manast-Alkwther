@@ -7083,6 +7083,18 @@ async function robustCopy(text) {
 
 let currentOrdersTab = 'new';
 
+
+// ===== توفير القراءات: مستمع واحد لكل الطلبات بالجلسة، وكل الشاشات تقرأ منه بدل ما تقرأ كل الطلبات من جديد كل مرة =====
+let __ordLive = null;
+function allOrdersLive() {
+  if (__ordLive) return __ordLive.ready;
+  let ok, bad; const ready = new Promise((a, b) => { ok = a; bad = b; });
+  __ordLive = { snap: null, ready };
+  db.collection('orders').onSnapshot(snap => { if (__ordLive) __ordLive.snap = snap; ok(snap); },
+    err => { console.error(err); __ordLive = null; bad(err); });
+  return ready;
+}
+async function getAllOrders() { const snap = await allOrdersLive(); return (__ordLive && __ordLive.snap) || snap; }
 let ordersAdminUnsubscribe = null;
 let ordersAdminCache = { allRows: [], unreadByOrderId: {} };
 let ordersStatBuckets = { today: [], week: [], month: [], year: [] };
@@ -7110,7 +7122,7 @@ function loadOrdersAdmin() {
   // إحصائية الطلبات (يومي/أسبوعي/شهري/سنوي) — بالخلفية بدون ما توقف عرض الطلبات
   (async () => {
     try {
-      const allSnap = await db.collection('orders').get();
+      const allSnap = await getAllOrders();
       const now = new Date();
       const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       const startOfWeek = startOfToday - 6 * 24 * 60 * 60 * 1000; // آخر 7 أيام (تشمل اليوم)
@@ -7312,7 +7324,7 @@ async function performGlobalOrderSearch() {
   document.getElementById('convertAllToArrivedBtn').classList.add('hidden');
   document.getElementById('ordersSearchClearBtn').classList.remove('hidden');
   try {
-    const snap = await db.collection('orders').get();
+    const snap = await getAllOrders();
     const qLower = qRaw.toLowerCase();
     const qDigits = qRaw.replace(/\D/g,'');
     const qIdMatch = qRaw.replace(/^#/,'').trim();
@@ -7341,7 +7353,7 @@ async function loadLibraryCustomers() {
   const list = document.getElementById('libraryCustomersList');
   list.innerHTML = '<p>جاري التحميل...</p>';
   try {
-    const snap = await db.collection('orders').get();
+    const snap = await getAllOrders();
     const byPhone = {};
     snap.docs.forEach(d => {
       const o = d.data();
@@ -9445,7 +9457,7 @@ async function loadTeacherBookletCustomers() {
     const booksSnap = await db.collection('books').where('teacherName','==', currentTeacher.name).get();
     const myBookIds = new Set(booksSnap.docs.map(d => d.id));
     if (myBookIds.size === 0) { list.innerHTML = '<div class="card"><p>لسا ما رفعت أي ملزمة.</p></div>'; return; }
-    const ordersSnap = await db.collection('orders').get();
+    const ordersSnap = await getAllOrders();
     const buyers = [];
     ordersSnap.docs.forEach(d => {
       const o = d.data();
@@ -12459,8 +12471,8 @@ setInterval(autoEscalateOrderStatuses, 120000); // كل دقيقتين: تحدي
 async function autoEscalateOrderStatuses() {
   if (!currentStaffRole) return; // نشغّلها فقط لما يكون هناك جلسة موظف/مشرف مسجّلة (صلاحيات الكتابة)
   try {
-    const snap = await db.collection('orders').where('status','in',['pending','processing','delivering']).get();
-    for (const d of snap.docs) {
+    const snap = await getAllOrders();
+    for (const d of snap.docs.filter(x => ['pending','processing','delivering'].includes(x.data().status))) {
       const o = d.data();
       if (o.fulfillment === 'teacher') continue; // الأستاذ يدير حالة طلبات متجره يدوياً بنفسه
       const effectiveStatus = computeEffectiveStatus(o);
@@ -12765,7 +12777,7 @@ function setAppIconBadge(count) {
 
 async function refreshBellBadge() {
   try {
-    const allOrdersSnap = await db.collection('orders').get();
+    const allOrdersSnap = await getAllOrders();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
@@ -12791,7 +12803,7 @@ async function openNotificationCenter() {
   const list = document.getElementById('notificationCenterList');
   list.innerHTML = '<p>جاري التحميل...</p>';
   try {
-    const allOrdersSnap = await db.collection('orders').get();
+    const allOrdersSnap = await getAllOrders();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
@@ -12870,7 +12882,7 @@ async function openNotificationItem(type, id, orderId, threadId) {
 // علّم كل الإشعارات الحالية كمقروءة الآن، وابدأ التتبع من هذي اللحظة فصاعداً
 async function markAllCurrentNotificationsReadNow() {
   try {
-    const allOrdersSnap = await db.collection('orders').get();
+    const allOrdersSnap = await getAllOrders();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
