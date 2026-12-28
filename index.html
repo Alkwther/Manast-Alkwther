@@ -7083,18 +7083,6 @@ async function robustCopy(text) {
 
 let currentOrdersTab = 'new';
 
-
-// ===== توفير القراءات: مستمع واحد لكل الطلبات بالجلسة، وكل الشاشات تقرأ منه بدل ما تقرأ كل الطلبات من جديد كل مرة =====
-let __ordLive = null;
-function allOrdersLive() {
-  if (__ordLive) return __ordLive.ready;
-  let ok, bad; const ready = new Promise((a, b) => { ok = a; bad = b; });
-  __ordLive = { snap: null, ready };
-  db.collection('orders').onSnapshot(snap => { if (__ordLive) __ordLive.snap = snap; ok(snap); },
-    err => { console.error(err); __ordLive = null; bad(err); });
-  return ready;
-}
-async function getAllOrders() { const snap = await allOrdersLive(); return (__ordLive && __ordLive.snap) || snap; }
 let ordersAdminUnsubscribe = null;
 let ordersAdminCache = { allRows: [], unreadByOrderId: {} };
 let ordersStatBuckets = { today: [], week: [], month: [], year: [] };
@@ -7122,7 +7110,7 @@ function loadOrdersAdmin() {
   // إحصائية الطلبات (يومي/أسبوعي/شهري/سنوي) — بالخلفية بدون ما توقف عرض الطلبات
   (async () => {
     try {
-      const allSnap = await getAllOrders();
+      const allSnap = await db.collection('orders').get();
       const now = new Date();
       const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       const startOfWeek = startOfToday - 6 * 24 * 60 * 60 * 1000; // آخر 7 أيام (تشمل اليوم)
@@ -7324,7 +7312,7 @@ async function performGlobalOrderSearch() {
   document.getElementById('convertAllToArrivedBtn').classList.add('hidden');
   document.getElementById('ordersSearchClearBtn').classList.remove('hidden');
   try {
-    const snap = await getAllOrders();
+    const snap = await db.collection('orders').get();
     const qLower = qRaw.toLowerCase();
     const qDigits = qRaw.replace(/\D/g,'');
     const qIdMatch = qRaw.replace(/^#/,'').trim();
@@ -7353,7 +7341,7 @@ async function loadLibraryCustomers() {
   const list = document.getElementById('libraryCustomersList');
   list.innerHTML = '<p>جاري التحميل...</p>';
   try {
-    const snap = await getAllOrders();
+    const snap = await db.collection('orders').get();
     const byPhone = {};
     snap.docs.forEach(d => {
       const o = d.data();
@@ -9457,7 +9445,7 @@ async function loadTeacherBookletCustomers() {
     const booksSnap = await db.collection('books').where('teacherName','==', currentTeacher.name).get();
     const myBookIds = new Set(booksSnap.docs.map(d => d.id));
     if (myBookIds.size === 0) { list.innerHTML = '<div class="card"><p>لسا ما رفعت أي ملزمة.</p></div>'; return; }
-    const ordersSnap = await getAllOrders();
+    const ordersSnap = await db.collection('orders').get();
     const buyers = [];
     ordersSnap.docs.forEach(d => {
       const o = d.data();
@@ -12328,9 +12316,74 @@ if (inAppBrowser && !localStorage.getItem('kawthar_inapp_dismissed')) {
 
 
 // روابط مباشرة لأقسام معيّنة: أضف #library أو #books أو #booklets أو #notebooks أو #teacher-stores في نهاية رابط الموقع
+// ---------- تتبع طلب من برنامج موظفي المطبعة (pressOrders) — الرابط: #p=المعرّف ----------
+const PRESS_STATUS = {
+  pending:   { t:'🛠️ طلبك قيد التنفيذ',  c:'#b45309', bg:'#fffbeb', n:'تم تثبيت حجزك وسيتم تجهيزه قريباً' },
+  processing:{ t:'📦 طلبك قيد التجهيز', c:'#1d4ed8', bg:'#eff6ff', n:'تم إدخال طلبك وهو الآن قيد التجهيز' },
+  delivering:{ t:'🚚 طلبك قيد التوصيل', c:'#0e7490', bg:'#ecfeff', n:'طلبك مع شركة التوصيل وسيصلك قريباً' },
+  completed: { t:'✅ تم التسليم',        c:'#15803d', bg:'#f0fdf4', n:'وصل طلبك — شكراً لثقتكم' },
+  cancelled: { t:'❌ الطلب ملغى',        c:'#b91c1c', bg:'#fef2f2', n:'تم إلغاء هذا الطلب. للاستفسار راسلنا' },
+  returned:  { t:'↩️ الطلب راجع',        c:'#b91c1c', bg:'#fef2f2', n:'رجع هذا الطلب إلى المطبعة. للاستفسار راسلنا' }
+};
+function pressEffectiveStatus(o) {
+  if (o.returned) return 'returned';
+  if (o.status === 'cancelled' || o.status === 'completed') return o.status;
+  const th = o.deliveringThresholdAt || 0;
+  if (o.status === 'delivering') {
+    const from = o.deliveringAt || th;
+    if (from && (Date.now() - from) >= 48 * 60 * 60 * 1000) return 'completed';
+    return 'delivering';
+  }
+  if (!o.processingAt) return 'pending';
+  if (th && Date.now() >= th) return 'delivering';
+  return 'processing';
+}
+let pressViewUnsub = null;
+async function openPressOrderView(id) {
+  show('screen-order-view');
+  const box = document.getElementById('orderViewContent');
+  box.innerHTML = '<p style="text-align:center;padding:30px;">جاري التحميل...</p>';
+  if (pressViewUnsub) { try { pressViewUnsub(); } catch(e) {} pressViewUnsub = null; }
+  const esc2 = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const render1 = (o) => {
+    const st = pressEffectiveStatus(o), S1 = PRESS_STATUS[st] || PRESS_STATUS.pending;
+    const steps = ['pending','processing','delivering','completed'], si = steps.indexOf(st);
+    const stepNames = { pending:'قيد التنفيذ', processing:'قيد التجهيز', delivering:'قيد التوصيل', completed:'تم التسليم' };
+    const bar = (st === 'cancelled' || st === 'returned') ? '' :
+      '<div style="display:flex;gap:4px;margin:12px 0 4px;">' + steps.map((k,i) =>
+        '<div style="flex:1;text-align:center;font-size:11.5px;color:' + (i <= si ? S1.c : '#9aa3b5') + ';font-weight:' + (i === si ? '800' : '500') + ';">' +
+        '<div style="height:6px;border-radius:4px;margin-bottom:5px;background:' + (i <= si ? S1.c : '#e5e7eb') + ';"></div>' + stepNames[k] + '</div>').join('') + '</div>';
+    const deliv = o.deliveringThresholdAt && (st === 'pending' || st === 'processing') ? '<p style="font-weight:bold;color:#0e6fa8;margin:8px 0 0;font-size:15px;">📅 موعد التوصيل المتوقع: ' + formatArabicDayDate(new Date(o.deliveringThresholdAt)) + '</p>' : '';
+    const addr = [o.province, o.district, o.landmark].filter(Boolean).join(' — ') || o.address || '';
+    box.innerHTML =
+      '<div class="card" style="background:' + S1.bg + ';border-inline-start:5px solid ' + S1.c + ';">' +
+        '<h3 style="margin:0 0 4px;color:' + S1.c + ';">' + S1.t + '</h3>' +
+        '<p style="margin:0;color:#5b6478;">' + S1.n + '</p>' + bar + deliv +
+      '</div>' +
+      '<div class="card">' +
+        '<p style="margin:0 0 8px;font-weight:bold;">تم تثبيت حجز طلبكم ✅ يرجى التأكد من الطلب ورقم الهاتف والعنوان</p>' +
+        (o.pressCode ? '<p style="margin:0 0 6px;">🔢 رقم الطلب: <b dir="ltr">' + esc2(o.pressCode) + '</b></p>' : '') +
+        '<p style="margin:0 0 6px;">👤 ' + esc2(o.studentName) + '</p>' +
+        '<p style="margin:0 0 6px;">📦 ' + (o.items || []).map(esc2).join('<br>📦 ') + '</p>' +
+        '<p style="margin:0 0 6px;font-weight:bold;color:#b8903c;font-size:18px;">💰 السعر الكلي: ' + (Number(o.totalPrice)||0).toLocaleString('en-US') + ' د.ع</p>' +
+        '<p style="margin:0 0 6px;color:#5b6478;">📍 ' + esc2(addr) + '</p>' +
+        (o.studentPhone ? '<p style="margin:0 0 6px;" dir="rtl">📞 <span dir="ltr">' + esc2(o.studentPhone) + (o.altPhone ? ' — ' + esc2(o.altPhone) : '') + '</span></p>' : '') +
+        (o.createdAt ? '<p style="margin:0;color:#8a90a3;font-size:13px;">🕒 وقت الحجز: ' + khFormatBookedAt(o.createdAt) + '</p>' : '') +
+      '</div>';
+  };
+  try {
+    await ensureAuthed();
+    pressViewUnsub = db.collection('pressOrders').doc(id).onSnapshot(doc => {
+      if (!doc.exists) { box.innerHTML = '<div class="card"><p>ما لقينا هذا الطلب. تأكد من الرابط، أو ربما تم إلغاؤه.</p></div>'; return; }
+      render1(doc.data());
+    }, err => { console.error(err); box.innerHTML = '<div class="card"><p>تعذّر تحميل الطلب. تأكد من اتصالك بالإنترنت.</p></div>'; });
+  } catch(e) { console.error(e); box.innerHTML = '<div class="card"><p>تعذّر تحميل الطلب. تأكد من اتصالك بالإنترنت.</p></div>'; }
+}
+
 function routeFromHash() {
   const hash = (window.location.hash || '').replace('#','');
   if (hash.startsWith('o=')) { openOrderView(hash.slice(2)); return true; }
+  if (hash.startsWith('p=')) { openPressOrderView(hash.slice(2)); return true; }
   if (hash.startsWith('myorders=')) { showMyOrders(decodeURIComponent(hash.slice('myorders='.length))); return true; }
   if (hash.startsWith('promoter=')) { openPromoterView(decodeURIComponent(hash.slice('promoter='.length))); return true; }
   if (hash === 'quick-order') { openQuickOrderForm(); return true; }
@@ -12471,8 +12524,8 @@ setInterval(autoEscalateOrderStatuses, 120000); // كل دقيقتين: تحدي
 async function autoEscalateOrderStatuses() {
   if (!currentStaffRole) return; // نشغّلها فقط لما يكون هناك جلسة موظف/مشرف مسجّلة (صلاحيات الكتابة)
   try {
-    const snap = await getAllOrders();
-    for (const d of snap.docs.filter(x => ['pending','processing','delivering'].includes(x.data().status))) {
+    const snap = await db.collection('orders').where('status','in',['pending','processing','delivering']).get();
+    for (const d of snap.docs) {
       const o = d.data();
       if (o.fulfillment === 'teacher') continue; // الأستاذ يدير حالة طلبات متجره يدوياً بنفسه
       const effectiveStatus = computeEffectiveStatus(o);
@@ -12777,7 +12830,7 @@ function setAppIconBadge(count) {
 
 async function refreshBellBadge() {
   try {
-    const allOrdersSnap = await getAllOrders();
+    const allOrdersSnap = await db.collection('orders').get();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
@@ -12803,7 +12856,7 @@ async function openNotificationCenter() {
   const list = document.getElementById('notificationCenterList');
   list.innerHTML = '<p>جاري التحميل...</p>';
   try {
-    const allOrdersSnap = await getAllOrders();
+    const allOrdersSnap = await db.collection('orders').get();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
@@ -12882,7 +12935,7 @@ async function openNotificationItem(type, id, orderId, threadId) {
 // علّم كل الإشعارات الحالية كمقروءة الآن، وابدأ التتبع من هذي اللحظة فصاعداً
 async function markAllCurrentNotificationsReadNow() {
   try {
-    const allOrdersSnap = await getAllOrders();
+    const allOrdersSnap = await db.collection('orders').get();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
