@@ -12359,6 +12359,7 @@ async function openPressOrderView(id) {
         '<h3 style="margin:0 0 4px;color:' + S1.c + ';">' + S1.t + '</h3>' +
         '<p style="margin:0;color:#5b6478;">' + S1.n + '</p>' + bar + deliv +
       '</div>' +
+      (o.libProblem ? '<div class="card" style="background:#fef2f2;border-inline-start:5px solid #b91c1c;"><p style="margin:0;font-weight:bold;color:#991b1b;">⚠️ يوجد ملاحظة على طلبك:</p><p style="margin:6px 0 0;color:#7f1d1d;">' + esc2(o.libProblem) + '</p><p style="margin:6px 0 0;color:#8a90a3;font-size:13px;">للاستفسار راسلنا على صفحتنا</p></div>' : '') +
       '<div class="card">' +
         '<p style="margin:0 0 8px;font-weight:bold;">تم تثبيت حجز طلبكم ✅ يرجى التأكد من الطلب ورقم الهاتف والعنوان</p>' +
         (o.pressCode ? '<p style="margin:0 0 6px;">🔢 رقم الطلب: <b dir="ltr">' + esc2(o.pressCode) + '</b></p>' : '') +
