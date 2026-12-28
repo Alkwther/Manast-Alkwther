@@ -12326,16 +12326,14 @@ const PRESS_STATUS = {
   returned:  { t:'↩️ الطلب راجع',        c:'#b91c1c', bg:'#fef2f2', n:'رجع هذا الطلب إلى المطبعة. للاستفسار راسلنا' }
 };
 function pressEffectiveStatus(o) {
+  // تم التوصيل / الإلغاء عند التوصيل / التأجيل: بيد المكتبة (libStatus) — بدون أي تحويل تلقائي بعد مدة
+  if (o.libStatus === 'completed') return 'completed';
+  if (o.libStatus === 'cancelled') return 'cancelled';
   if (o.returned) return 'returned';
-  if (o.status === 'cancelled' || o.status === 'completed') return o.status;
-  const th = o.deliveringThresholdAt || 0;
-  if (o.status === 'delivering') {
-    const from = o.deliveringAt || th;
-    if (from && (Date.now() - from) >= 48 * 60 * 60 * 1000) return 'completed';
-    return 'delivering';
-  }
+  if (o.status === 'cancelled') return 'cancelled';
+  if (o.libStatus === 'postponed') return 'delivering';
   if (!o.processingAt) return 'pending';
-  if (th && Date.now() >= th) return 'delivering';
+  if (o.deliveringThresholdAt && Date.now() >= o.deliveringThresholdAt) return 'delivering';
   return 'processing';
 }
 let pressViewUnsub = null;
@@ -12353,7 +12351,8 @@ async function openPressOrderView(id) {
       '<div style="display:flex;gap:4px;margin:12px 0 4px;">' + steps.map((k,i) =>
         '<div style="flex:1;text-align:center;font-size:11.5px;color:' + (i <= si ? S1.c : '#9aa3b5') + ';font-weight:' + (i === si ? '800' : '500') + ';">' +
         '<div style="height:6px;border-radius:4px;margin-bottom:5px;background:' + (i <= si ? S1.c : '#e5e7eb') + ';"></div>' + stepNames[k] + '</div>').join('') + '</div>';
-    const deliv = o.deliveringThresholdAt && (st === 'pending' || st === 'processing') ? '<p style="font-weight:bold;color:#0e6fa8;margin:8px 0 0;font-size:15px;">📅 موعد التوصيل المتوقع: ' + formatArabicDayDate(new Date(o.deliveringThresholdAt)) + '</p>' : '';
+    const deliv = (o.libStatus === 'postponed' && o.postponedTo) ? '<p style="font-weight:bold;color:#b45309;margin:8px 0 0;font-size:15px;">⏸️ تم تأجيل التوصيل — الموعد الجديد: ' + formatArabicDayDate(new Date(o.postponedTo)) + '</p>'
+      : (o.deliveringThresholdAt && (st === 'pending' || st === 'processing') ? '<p style="font-weight:bold;color:#0e6fa8;margin:8px 0 0;font-size:15px;">📅 موعد التوصيل المتوقع: ' + formatArabicDayDate(new Date(o.deliveringThresholdAt)) + '</p>' : '');
     const addr = [o.province, o.district, o.landmark].filter(Boolean).join(' — ') || o.address || '';
     box.innerHTML =
       '<div class="card" style="background:' + S1.bg + ';border-inline-start:5px solid ' + S1.c + ';">' +
