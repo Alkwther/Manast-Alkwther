@@ -7002,22 +7002,18 @@ function computeDeliveringThresholdAt(createdAt, scheduleOverride) {
   threshold.setHours(8,0,0,0);
   return threshold.getTime();
 }
+// يرجّع أول الساعة 8 صباحاً من اليوم التالي لدخول الطلب «قيد التجهيز»
+function kwNext8(ts) {
+  const t = (ts && typeof ts.toMillis === 'function') ? ts.toMillis() : (ts && ts.seconds ? ts.seconds * 1000 : +ts);
+  const d = new Date(t); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d.getTime();
+}
 function computeEffectiveStatus(order) {
   if (order.status === 'cancelled' || order.status === 'completed') return order.status;
-
-  if (order.status === 'delivering') {
-    // طلب دخل مرحلة "قيد التوصيل" (يدوياً أو تلقائياً) — ما نرجّعه أبداً لـ"قيد التنفيذ"،
-    // الشي الوحيد اللي يصير له تلقائياً هو الإتمام بعد 48 ساعة من دخوله هذي المرحلة (أو التحويل اليدوي/الجماعي)
-    const FORTY_EIGHT_HOURS = 48 * 60 * 60 * 1000;
-    if (order.deliveringAt && (Date.now() - order.deliveringAt) >= FORTY_EIGHT_HOURS) return 'completed';
-    return 'delivering';
-  }
-
+  // قيد التوصيل يبقى كما هو: «تم التسليم» فقط من مدن أو يدوياً (أُلغي الإتمام التلقائي بعد 48 ساعة)
+  if (order.status === 'delivering') return 'delivering';
   if (!order.processingAt) return 'pending'; // ما تم نسخه بعد: يبقى ضمن "الطلبات الجديدة"
-
-  const deliveringThresholdAt = order.deliveringThresholdAt || computeDeliveringThresholdAt(order.createdAt);
-  if (Date.now() >= deliveringThresholdAt) return 'delivering';
-  return 'processing';
+  // قيد التجهيز ← قيد التوصيل: اليوم التالي الساعة 8 صباحاً
+  return Date.now() >= kwNext8(order.processingAt) ? 'delivering' : 'processing';
 }
 
 function buildOrderBlock(o) {
@@ -12518,28 +12514,33 @@ document.getElementById('freeModeToggleBtn').onclick = async () => {
 };
 
 setInterval(checkSessionValidity, 30000); // تحقق كل 30 ثانية من عدم تسجيل دخول من جهاز آخر بنفس الحساب
-setInterval(autoEscalateOrderStatuses, 120000); // كل دقيقتين: تحديث حالات الطلبات تلقائياً (قيد التنفيذ ← قيد التوصيل) بدون فتح الموظف/المشرف لتبويب الطلبات يدوياً
+setInterval(autoEscalateOrderStatuses, 15 * 60000); setTimeout(autoEscalateOrderStatuses, 20000); // مرة واحدة باليوم بعد 8 صباحاً (فحص محلي بدون قراءة)
 
 // تمر على كل الطلبات النشطة وتحدّث حالتها المحسوبة تلقائياً بقاعدة البيانات (بدون التأثير على واجهة العرض الحالية)
 async function autoEscalateOrderStatuses() {
-  if (!currentStaffRole) return; // نشغّلها فقط لما يكون هناك جلسة موظف/مشرف مسجّلة (صلاحيات الكتابة)
+  // مرة واحدة باليوم بعد الساعة 8 صباحاً: أول جهاز موظف/مشرف يفتح ينقل طلبات «قيد التجهيز» المستحقة إلى «قيد التوصيل»
+  if (!currentStaffRole) return;
+  const now = new Date();
+  if (now.getHours() < 8) return;
+  const today = now.toDateString();
+  try { if (localStorage.getItem('kwEscDay') === today) return; } catch(e) {}
+  if (window.__kwEscBusy) return; window.__kwEscBusy = true;
   try {
-    const snap = await db.collection('orders').where('status','in',['pending','processing','delivering']).get();
-    for (const d of snap.docs) {
-      const o = d.data();
-      if (o.fulfillment === 'teacher') continue; // الأستاذ يدير حالة طلبات متجره يدوياً بنفسه
-      const effectiveStatus = computeEffectiveStatus(o);
-      if (effectiveStatus !== o.status) {
-        const update = { status: effectiveStatus };
-        if (effectiveStatus === 'completed' && !o.teacherPayoutsComputed) {
-          update.teacherPayouts = await computeTeacherPayoutsForOrder(o);
-          update.teacherPayoutsSettled = {};
-          update.teacherPayoutsComputed = true;
-        }
-        await d.ref.update(update);
+    const ref = db.collection('settings').doc('autoEscalate');
+    const s = await ref.get();
+    if (!(s.exists && s.data().day === today)) {
+      const snap = await db.collection('orders').where('status','==','processing').get();
+      let moved = 0;
+      for (const d of snap.docs) {
+        const o = d.data();
+        if (o.fulfillment === 'teacher') continue; // الأستاذ يدير حالة طلبات متجره يدوياً بنفسه
+        if (computeEffectiveStatus(o) === 'delivering') { await d.ref.update({ status: 'delivering', deliveringAt: Date.now() }); moved++; }
       }
+      await ref.set({ day: today, at: Date.now(), moved, by: currentStaffRole }, { merge: true });
     }
+    try { localStorage.setItem('kwEscDay', today); } catch(e) {}
   } catch(e) { console.error('autoEscalateOrderStatuses failed', e); }
+  finally { window.__kwEscBusy = false; }
 }
 
 // مؤشر جاهزية فحص الجلسة المحفوظة عند فتح التطبيق — يخلي زر "دخول المشرف/الموظف" ينتظر
@@ -12741,7 +12742,7 @@ async function selfEscalateMyOrders(phone) {
     snap.docs.forEach(d => {
       const o = d.data();
       if (o.fulfillment === 'teacher') return; // الأستاذ يدير طلبات متجره يدوياً بنفسه
-      if (!o.deliveringThresholdAt || now < o.deliveringThresholdAt) return;
+      if (computeEffectiveStatus(o) !== 'delivering') return;
       updates.push(d.ref.update({ status: 'delivering', deliveringAt: now }).catch(e => console.error(e)));
     });
     if (updates.length) await Promise.all(updates);
@@ -13204,7 +13205,6 @@ function setupCustomerNotifications(phone) {
   selfEscalateMyOrders(phone);
   registerFcmToken('customer', phone);
   if (customerOrdersListenerStarted) return;
-  setInterval(() => selfEscalateMyOrders(phone), 180000); // كل 3 دقائق، بس لطلبات هذا الزبون نفسه
   customerOrdersListenerStarted = true;
   requestNotificationPermissionQuietly();
   let firstSnapshot = true;
