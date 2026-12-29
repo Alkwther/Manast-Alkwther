@@ -3661,6 +3661,63 @@ try {
   });
 } catch(e) { console.error("Firebase init error", e); }
 
+// ===== تخزين الكتالوج في هاتف الزبون (الأسعار، أسماء المواد، الكتب، الدفاتر، الكراسات) =====
+// الزبون يقرأ وثيقة واحدة فقط (settings/catalogVer) لكل فتح؛ إذا ما تغيّر شي من المدير تُعرض البيانات من الهاتف بدون قراءات
+const KW_CAT_COLLS = ['books','notebooks','workbooks','workbookFolders','textbookGrades','textbookSubjects'];
+const KW_CAT_DOCS = ['settings/textbookPricing','settings/gradeSubjects','settings/deliverySchedule'];
+const KW_CAT_TTL = 24 * 3600e3; // احتياط: تحديث إجباري مرة باليوم
+function kwIsStaffish() { try { return !!(currentStaffRole || currentTeacher); } catch (e) { return false; } }
+let kwCatVerP = null;
+function kwCatVer() {
+  if (!kwCatVerP) kwCatVerP = db.collection('settings').doc('catalogVer').get()
+    .then(d => (d.exists && d.data().v) || 0).catch(() => -1);
+  return kwCatVerP;
+}
+function kwSer(v) { return JSON.stringify(v, function (k, x) { const r = this[k]; return (r && typeof r.toMillis === 'function' && 'seconds' in r) ? { __ts: [r.seconds, r.nanoseconds] } : x; }); }
+function kwDes(s) { return JSON.parse(s, (k, x) => (x && x.__ts) ? new firebase.firestore.Timestamp(x.__ts[0], x.__ts[1]) : x); }
+function kwFakeSnap(rows) {
+  const docs = rows.map(r => ({ id: r.id, exists: true, ref: db.collection(r.c).doc(r.id), data: () => r.d }));
+  return { docs, size: docs.length, empty: !docs.length, forEach: fn => docs.forEach(fn), fromCache: true };
+}
+// cGet: بديل عن query.get() للقوائم التي يقرأها الزبون
+async function kwCGet(key, query) {
+  if (kwIsStaffish()) return query.get();
+  const v = await kwCatVer();
+  const LK = 'kwCat_' + key;
+  if (v !== -1) {
+    try { const c = localStorage.getItem(LK); if (c) { const e = kwDes(c); if (e.v === v && Date.now() - e.t < KW_CAT_TTL) return kwFakeSnap(e.rows); } } catch (e) {}
+  }
+  const snap = await query.get();
+  try { localStorage.setItem(LK, kwSer({ v, t: Date.now(), rows: snap.docs.map(d => ({ id: d.id, c: d.ref.parent.id, d: d.data() })) })); } catch (e) { /* مساحة الهاتف ممتلئة: نكمل بدون تخزين */ }
+  return snap;
+}
+async function kwCDoc(key, ref) {
+  if (kwIsStaffish()) return ref.get();
+  const v = await kwCatVer();
+  const LK = 'kwCatD_' + key;
+  if (v !== -1) {
+    try { const c = localStorage.getItem(LK); if (c) { const e = kwDes(c); if (e.v === v && Date.now() - e.t < KW_CAT_TTL) return { id: ref.id, ref, exists: e.ex, data: () => e.d }; } } catch (e) {}
+  }
+  const d = await ref.get();
+  try { localStorage.setItem(LK, kwSer({ v, t: Date.now(), ex: d.exists, d: d.exists ? d.data() : null })); } catch (e) {}
+  return d;
+}
+// أي تعديل من المدير/الموظف/الأستاذ على الكتالوج يغيّر رقم النسخة ← هواتف الزبائن تعيد التحميل مرة واحدة فقط
+(function kwCatBumpHook() {
+  try {
+    const fs = firebase.firestore; let tmr = null;
+    const isCat = p => { p = String(p || ''); return KW_CAT_COLLS.includes(p.split('/')[0]) || KW_CAT_DOCS.includes(p); };
+    const bump = p => { if (!isCat(p)) return; clearTimeout(tmr); tmr = setTimeout(() => { db.collection('settings').doc('catalogVer').set({ v: Date.now() }, { merge: true }).catch(e => console.warn('catalogVer', e)); }, 1500); };
+    const wrap = (proto, name, pathOf) => { const o = proto && proto[name]; if (!o || o.__kw) return; proto[name] = function () { const r = o.apply(this, arguments); try { const p = pathOf(this, arguments); Promise.resolve(r).then(() => bump(p), () => {}); } catch (e) {} return r; }; proto[name].__kw = 1; };
+    ['set', 'update', 'delete'].forEach(n => wrap(fs.DocumentReference.prototype, n, t => t.path));
+    wrap(fs.CollectionReference.prototype, 'add', t => t.path + '/x');
+    ['set', 'update', 'delete'].forEach(n => {
+      const P = fs.WriteBatch.prototype, o = P[n]; if (!o || o.__kw) return;
+      P[n] = function (ref) { try { if (isCat(ref.path)) { const c = this.commit; if (!this.__kwc) { this.__kwc = 1; this.commit = function () { return c.apply(this, arguments).then(r => { bump(ref.path); return r; }); }; } } } catch (e) {} return o.apply(this, arguments); }; P[n].__kw = 1;
+    });
+  } catch (e) { console.warn('catalog hook', e); }
+})();
+
 let isNavigatingViaBackButton = false;
 function shareThePlatform() {
   const shareText = 'مكتبة الكوثر التعليمية\nتتوفر مكتبة للكتب و الملازم و الدفاتر\nتتوفر منصة تعليمية للطلاب\nو تتوفر مطبعة لطباعة الكتب و الملازم\nاضغط على رابط المكتبه لتنزيل';
@@ -4311,7 +4368,7 @@ async function loadLibrary() {
     if (settingsDoc.exists && settingsDoc.data().phone) libraryPhone = settingsDoc.data().phone;
   } catch(e) { console.error(e); }
 
-  const snap = await db.collection('books').orderBy('createdAt','desc').get();
+  const snap = await kwCGet('books_all', db.collection('books').orderBy('createdAt','desc'));
   libraryAllBooks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   libraryNavStage = null;
   libraryNavGrade = null;
@@ -5058,8 +5115,10 @@ async function showMyOrders(phoneOverride) {
     // عدّ رسائل الموظف غير المقروءة من الزبون لكل طلب (استعلام واحد بدل استعلام لكل طلب)
     const unreadByOrderId = {};
     try {
-      const unreadMsgsSnap = await db.collection('messages').where('readByCustomer','==', false).get();
-      unreadMsgsSnap.docs.forEach(d => {
+      // رسائل طلبات هذا الزبون فقط (مجموعات من 30)
+      const tids = rows.map(r => 'order_' + r.id); const msgDocs = [];
+      for (let i = 0; i < tids.length; i += 30) { const q = await db.collection('messages').where('threadId','in', tids.slice(i, i + 30)).where('readByCustomer','==', false).get(); msgDocs.push(...q.docs); }
+      msgDocs.forEach(d => {
         const tid = d.data().threadId || '';
         if (tid.startsWith('order_')) {
           const oid = tid.slice('order_'.length);
@@ -6505,7 +6564,7 @@ async function openWorkbookFoldersScreen() {
   if (cached) renderWorkbookFoldersList(list, cached); // يظهر فوراً بدون أي انتظار
   else list.innerHTML = '<p>جاري التحميل...</p>';
   try {
-    const snap = await db.collection('workbookFolders').orderBy('createdAt','desc').get();
+    const snap = await kwCGet('wbFolders', db.collection('workbookFolders').orderBy('createdAt','desc'));
     const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     wbCacheSet('folders', docs);
     renderWorkbookFoldersList(list, docs); // يحدّث بصمت حتى لو كانت النسخة المحفوظة معروضة أصلاً
@@ -6549,10 +6608,10 @@ async function openWorkbookItemsScreen(folderId, folderName) {
   else list.innerHTML = '<p>جاري التحميل...</p>';
   try {
     if (folderDeliveryFee == null) {
-      const folderDoc = await db.collection('workbookFolders').doc(folderId).get();
+      const folderDoc = await kwCDoc('wbf_' + folderId, db.collection('workbookFolders').doc(folderId));
       if (folderDoc.exists && folderDoc.data().deliveryFee != null) folderDeliveryFee = folderDoc.data().deliveryFee;
     }
-    const snap = await db.collection('workbooks').where('folderId','==', folderId).orderBy('createdAt','desc').get();
+    const snap = await kwCGet('wb_' + folderId, db.collection('workbooks').where('folderId','==', folderId).orderBy('createdAt','desc'));
     const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     wbCacheSet(cacheKey, docs);
     renderWorkbookItemsList(list, docs, folderDeliveryFee);
@@ -12626,7 +12685,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   // قبل ما يضغط الزبون عليها أصلاً (يفيد بالذات لما يفتح رابط مشاركة لفولدر معيّن)
   (async () => {
     try {
-      const snap = await db.collection('workbookFolders').orderBy('createdAt','desc').get();
+      const snap = await kwCGet('wbFolders', db.collection('workbookFolders').orderBy('createdAt','desc'));
       wbCacheSet('folders', snap.docs.map(d => ({ id: d.id, ...d.data() })));
     } catch(e) {}
   })();
@@ -13035,16 +13094,37 @@ function setupAdminNotifications() {
 }
 
 // إشعارات الأستاذ: طلبات جديدة على متجره + رسائل الزبائن + رسائل الإدارة
+
+// يراقب رسائل طلبات هذا الشخص فقط (بدل قراءة رسائل كل الزبائن) — مجموعات من 30 طلب
+function kwWatchOrderMsgs(getIds, flag, onAdded, onSnap) {
+  let key = null, subs = [];
+  return function refresh() {
+    const ids = [...getIds()].sort(); const k = ids.join(',');
+    if (k === key) return; key = k;
+    subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
+    if (!ids.length && onSnap) onSnap();
+    for (let i = 0; i < ids.length; i += 30) {
+      const tids = ids.slice(i, i + 30).map(id => 'order_' + id);
+      let first = true;
+      subs.push(db.collection('messages').where('threadId', 'in', tids).where(flag, '==', false).onSnapshot(snap => {
+        if (!first) snap.docChanges().forEach(ch => { if (ch.type === 'added') onAdded(ch.doc.data()); });
+        first = false; if (onSnap) onSnap();
+      }, e => console.error(e)));
+    }
+  };
+}
 let teacherOrderMsgListenerStarted = false;
 function setupTeacherOrderMessageNotifications() {
   if (teacherOrderMsgListenerStarted || !currentTeacher) return;
   teacherOrderMsgListenerStarted = true;
   requestNotificationPermissionQuietly();
   const myOrderIds = new Set();
+  let kwMsgRefreshT = null;
 
   let firstOrdersSnapshot = true;
   db.collection('orders').where('fulfillmentTeacherName','==', currentTeacher.name).where('fulfillment','==','teacher').onSnapshot(snap => {
     snap.docs.forEach(d => myOrderIds.add(d.id));
+    if (kwMsgRefreshT) kwMsgRefreshT();
     if (!firstOrdersSnapshot) {
       snap.docChanges().forEach(change => {
         if (change.type !== 'added') return;
@@ -13059,27 +13139,15 @@ function setupTeacherOrderMessageNotifications() {
     refreshTeacherBellBadge();
   }, e => console.error(e));
 
-  let firstMsgSnapshot = true;
-  db.collection('messages').where('readByStaff','==', false).onSnapshot(snap => {
-    if (!firstMsgSnapshot) {
-      snap.docChanges().forEach(change => {
-        if (change.type !== 'added') return;
-        const m = change.doc.data();
-        if (m.fromRole === 'teacher') return; // ما نبلّغه برسالته هو نفسه
-        const tid = m.threadId || '';
-        if (!tid.startsWith('order_')) return;
-        const orderId = tid.slice('order_'.length);
-        if (!myOrderIds.has(orderId)) return; // طلب مو تابع لمتجره
-        if (isNotificationSoundEnabled()) playNotificationBeep();
-        fireNotification(`💬 رسالة من زبون — ${m.fromName||''}`, m.text, () => {
-          show('screen-teacher-orders'); switchTeacherOrdersTab(currentTeacherOrdersTab || 'new');
-          openChat(tid, `💬 طلب ${m.fromName||''}`);
-        });
-      });
-    }
-    firstMsgSnapshot = false;
-    refreshTeacherBellBadge();
-  }, e => console.error(e));
+  kwMsgRefreshT = kwWatchOrderMsgs(() => myOrderIds, 'readByStaff', m => {
+    if (m.fromRole === 'teacher') return; // ما نبلّغه برسالته هو نفسه
+    const tid = m.threadId || '';
+    if (isNotificationSoundEnabled()) playNotificationBeep();
+    fireNotification(`💬 رسالة من زبون — ${m.fromName||''}`, m.text, () => {
+      show('screen-teacher-orders'); switchTeacherOrdersTab(currentTeacherOrdersTab || 'new');
+      openChat(tid, `💬 طلب ${m.fromName||''}`);
+    });
+  }, () => refreshTeacherBellBadge());
 
   let firstStaffMsgSnapshot = true;
   db.collection('messages').where('readByTeacher','==', false).onSnapshot(snap => {
@@ -13210,6 +13278,7 @@ function setupCustomerNotifications(phone) {
   let firstSnapshot = true;
   const knownStatus = {};
   const myOrderIds = new Set();
+  let kwMsgRefreshC = null;
   db.collection('orders').where('studentPhone','==', phone).onSnapshot(snap => {
     snap.docChanges().forEach(change => {
       myOrderIds.add(change.doc.id);
@@ -13224,26 +13293,16 @@ function setupCustomerNotifications(phone) {
         });
       }
     });
+    if (kwMsgRefreshC) kwMsgRefreshC();
     firstSnapshot = false;
   }, e => console.error(e));
 
-  let firstMsgSnapshot = true;
-  db.collection('messages').where('readByCustomer','==', false).onSnapshot(snap => {
-    if (firstMsgSnapshot) { firstMsgSnapshot = false; return; } // نتجاهل الدفعة الأولى (رسائل قديمة موجودة أصلاً)
-    snap.docChanges().forEach(change => {
-      if (change.type !== 'added') return;
-      const m = change.doc.data();
-      if (m.fromRole !== 'staff' && m.fromRole !== 'teacher') return; // ما نبلّغ الزبون برسالته هو نفسه
-      const tid = m.threadId || '';
-      if (!tid.startsWith('order_')) return;
-      const orderId = tid.slice('order_'.length);
-      if (!myOrderIds.has(orderId)) return; // رسالة بخصوص طلب مو تابع لهذا الزبون
-      const notifTitle = m.fromRole === 'teacher' ? `💬 رسالة جديدة من الأستاذ ${m.fromName||''}` : '💬 رسالة جديدة من المكتبة';
-      fireNotification(notifTitle, m.text, () => {
-        openChat(tid, '💬 طلبك — تعديل أو استفسار');
-      });
-    });
-  }, e => console.error(e));
+  kwMsgRefreshC = kwWatchOrderMsgs(() => myOrderIds, 'readByCustomer', m => {
+    if (m.fromRole !== 'staff' && m.fromRole !== 'teacher') return; // ما نبلّغ الزبون برسالته هو نفسه
+    const tid = m.threadId || '';
+    const notifTitle = m.fromRole === 'teacher' ? `💬 رسالة جديدة من الأستاذ ${m.fromName||''}` : '💬 رسالة جديدة من المكتبة';
+    fireNotification(notifTitle, m.text, () => { openChat(tid, '💬 طلبك — تعديل أو استفسار'); });
+  });
 }
 
 </script>
@@ -14306,9 +14365,9 @@ async function tbLoadData() {
   ]);
   try {
     const [gradesSnap, subjectsSnap, pricingDoc] = await withTimeout(Promise.all([
-      db.collection('textbookGrades').orderBy('order','asc').get(),
-      db.collection('textbookSubjects').get(),
-      db.collection('settings').doc('textbookPricing').get()
+      kwCGet('tbg_ord', db.collection('textbookGrades').orderBy('order','asc')),
+      kwCGet('tbs_all', db.collection('textbookSubjects')),
+      kwCDoc('tbPricing', db.collection('settings').doc('textbookPricing'))
     ]), 8000);
 
     const defaultStagePkg = { primary: 20000, middle: 24000, secondary: 28000 };
@@ -15172,7 +15231,7 @@ window.tbRefreshCartPrices = async function () {
     } catch (e) { console.error(e); }
     try {
       await waitForAuthCheck();
-      const snap = await withTimeout(db.collection('books').orderBy('createdAt', 'desc').limit(40).get(), 10000);
+      const snap = await withTimeout(kwCGet('books_40', db.collection('books').orderBy('createdAt', 'desc').limit(40)), 10000);
       const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const score = (b) => Number(b.soldCount || b.salesCount || b.ordersCount || 0);
       const items = all
@@ -15257,7 +15316,7 @@ window.tbRefreshCartPrices = async function () {
     if (typeof libraryAllBooks !== 'undefined' && Array.isArray(libraryAllBooks) && libraryAllBooks.length) return libraryAllBooks;
     if (searchBooks) return searchBooks;
     await waitForAuthCheck();
-    const snap = await withTimeout(db.collection('books').orderBy('createdAt', 'desc').get(), 15000);
+    const snap = await withTimeout(kwCGet('books_all', db.collection('books').orderBy('createdAt', 'desc')), 15000);
     searchBooks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     return searchBooks;
   }
@@ -15282,11 +15341,11 @@ window.tbRefreshCartPrices = async function () {
     await waitForAuthCheck();
     const get = (p) => withTimeout(p, 15000).then(s => s.docs.map(d => ({ id: d.id, ...d.data() })), (e) => { console.error(e); return null; });
     const [notebooks, workbooks, folders, grades, subjects] = await Promise.all([
-      get(db.collection('notebooks').get()),
-      get(db.collection('workbooks').get()),
-      get(db.collection('workbookFolders').get()),
-      get(db.collection('textbookGrades').get()),
-      get(db.collection('textbookSubjects').get())
+      get(kwCGet('nb_all', db.collection('notebooks'))),
+      get(kwCGet('wb_all', db.collection('workbooks'))),
+      get(kwCGet('wbf_all', db.collection('workbookFolders'))),
+      get(kwCGet('tbg_all', db.collection('textbookGrades'))),
+      get(kwCGet('tbs_all', db.collection('textbookSubjects')))
     ]);
     const res = { notebooks: notebooks || [], workbooks: workbooks || [], folders: folders || [], grades: grades || [], subjects: subjects || [] };
     // نحفظها بالذاكرة فقط إذا كل المصادر وصلت، حتى البحث الجاي يعيد المحاولة للي فشل
