@@ -1104,6 +1104,13 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
   .kh-wa-badge { background:#16a34a; color:#fff; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:bold; display:inline-block; }
   .kh-wa-pending { background:#f1f5f9; color:#334155; border:1px dashed #94a3b8; border-radius:8px; padding:1px 8px; font-size:11px; font-weight:bold; direction:ltr; display:inline-block; }
 </style>
+<style id="kwNoEdu">
+/* أُلغيت المنصة التعليمية */
+#teacherRegMode, label[for="teacherRegMode"], #teacherRegClassFields { display:none !important; }
+.admin-section[data-section="edu-platform-hub"] .admin-menu-item:not([data-section="teachers"]) { display:none !important; }
+button[onclick^="toggleTeacherLecturePanel"], [id^="tchLecturePanel-"] { display:none !important; }
+#tchBuyCodeBtn, #tchFreeLessonsBtn, #tchAddClassCard, #tchClassesHeading, #teacherClassesList { display:none !important; }
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><linearGradient id="khgGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#e8b84e"/><stop offset="1" stop-color="#b8862a"/></linearGradient><linearGradient id="khgGoldDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c99a3a"/><stop offset="1" stop-color="#8a6420"/></linearGradient></defs></svg>
@@ -1215,37 +1222,20 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
         </div>
       </div>
 
-      <div class="kh-card kh-card-edu" onclick="khNavFromHome(); show('screen-edu-platform')">
+      <div class="kh-card kh-card-edu kh-card-mrhome" onclick="khNavFromHome(); khOpenMaramir()">
         <div class="kh-ico-row">
-          <div class="kh-gtile"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="cc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c95a"/><stop offset="1" stop-color="#c9952c"/></linearGradient><linearGradient id="cc2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a7fd6"/><stop offset="1" stop-color="#1f4a9c"/></linearGradient><linearGradient id="ccK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f86e0"/><stop offset="1" stop-color="#3047a8"/></linearGradient><linearGradient id="ccT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#d4a024"/></linearGradient></defs><rect x="12" y="58" width="58" height="12" rx="3" fill="url(#cc2)"/><path d="M62 61h7v6h-7z" fill="#fff8e6"/><rect x="12" y="58" width="58" height="2.5" fill="#fff" opacity=".25"/>
-<rect x="14" y="46" width="54" height="12" rx="3" fill="url(#cc1)"/><path d="M60 49h7v6h-7z" fill="#fff8e6"/><rect x="14" y="46" width="54" height="2.5" fill="#fff" opacity=".3"/>
-<path d="M22 30v10c0 4 8 7 18 7s18-3 18-7V30l-18 8z" fill="#2a3d93" stroke="#8ea2ef" stroke-width="1"/>
-<path d="M40 10L4 24l36 14 36-14z" fill="url(#ccK)"/><path d="M40 10L4 24l36 14" fill="#fff" opacity=".12"/>
-<path d="M40 24l26 6v14" stroke="url(#ccT)" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M62 43h8l2 12H60z" fill="url(#ccT)"/><circle cx="40" cy="24" r="3" fill="#ffd76a"/></svg></div>
-        </div>
-        <div class="kh-edu-head">
-          <span class="kh-edu-label">التعليمية</span>
-          <div class="kh-card-title">منصة الكوثر</div>
-        </div>
-        <button type="button" class="kh-pill kh-pill-sm" onclick="event.stopPropagation(); khNavFromHome(); show('screen-edu-platform');"><span>دخول الأستاذ<br>والطالب</span><i class="kh-pill-arrow"></i></button>
-      </div>
-    </div>
-
-    <!-- متجر مرامير -->
-    <div class="kh-card kh-card-maramir" onclick="khNavFromHome(); khOpenMaramir()">
-      <div class="kh-mr-row">
-        <div class="kh-gtile"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="mrA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb1"/><stop offset="1" stop-color="#d63b6f"/></linearGradient><linearGradient id="mrB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a7fd6"/><stop offset="1" stop-color="#1f4a9c"/></linearGradient><linearGradient id="mrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c9952c"/></linearGradient></defs>
+          <div class="kh-gtile"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="mrA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb1"/><stop offset="1" stop-color="#d63b6f"/></linearGradient><linearGradient id="mrB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a7fd6"/><stop offset="1" stop-color="#1f4a9c"/></linearGradient><linearGradient id="mrG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c9952c"/></linearGradient></defs>
 <path d="M8 46c8-5 17-6 25-3v26c-8-3-17-2-25 3z" fill="#fff"/><path d="M58 46c-8-5-17-6-25-3v26c8-3 17-2 25 3z" fill="#fff4d6"/><path d="M8 72c8-5 17-6 25-3 8-3 17-2 25 3v3c-8-4-17-5-25-2-8-3-17-2-25 2z" fill="url(#mrG)"/>
 <path d="M13 52c5-2 10-2 15 0M13 58c5-2 10-2 15 0M38 52c5-2 10-2 15 0M38 58c5-2 10-2 15 0" stroke="#c7d3e6" stroke-width="1.6" stroke-linecap="round"/>
 <rect x="30" y="8" width="44" height="32" rx="7" fill="url(#mrB)" stroke="url(#mrG)" stroke-width="2.4"/><rect x="34" y="12" width="36" height="5" rx="2.5" fill="#fff" opacity=".25"/><path d="M47 17v16l13-8z" fill="#fff"/>
 <circle cx="18" cy="22" r="10" fill="url(#mrA)"/><path d="M14 22l3 3 6-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="kh-mr-text">
-          <span class="kh-mr-kicker">ملازم وفيديوهات</span>
-          <div class="kh-card-title" id="khMrHomeTitle">متجر مرامير</div>
-          <span class="kh-mr-sub" id="khMrHomeSub">ملازم الأستاذة مريم فاضل عبد الأمير وشروحاتها</span>
         </div>
+        <div class="kh-edu-head">
+          <span class="kh-edu-label">ملازم وشروحات</span>
+          <div class="kh-card-title" id="khMrHomeTitle">متجر مرامير</div>
+        </div>
+        <button type="button" class="kh-pill kh-pill-sm" onclick="event.stopPropagation(); khNavFromHome(); khOpenMaramir();"><span>ادخل<br>المتجر</span><i class="kh-pill-arrow"></i></button>
       </div>
-      <button type="button" class="kh-pill" onclick="event.stopPropagation(); khNavFromHome(); khOpenMaramir();"><span>ادخل المتجر</span><i class="kh-pill-arrow"></i></button>
     </div>
 
     <!-- مشاركة البرنامج -->
@@ -1349,7 +1339,7 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
     <div id="instrTeacherPanel" class="hidden">
       <div class="card" style="border-inline-start:4px solid #0e6fa8;">
         <h3>1️⃣ التسجيل كأستاذ</h3>
-        <p>من الصفحة الرئيسية اضغط "منصة الكوثر التعليمية" ← "الدخول كأستاذ" ← تبويب "تسجيل جديد".</p>
+        <p>من الصفحة الرئيسية اضغط "متاجر الأساتذة" ← "دخول الأستاذ" ← تبويب "تسجيل جديد"، ثم انتظر موافقة الإدارة.</p>
         <p>عبّئ: اسمك، رقم هاتفك، كلمة سر، والمرحلة/المادة اللي تدرّسها. بعد التسجيل ينشئ لك البرنامج حساب دخول خاص فيك.</p>
       </div>
       <div class="card" style="border-inline-start:4px solid #0e6fa8;">
@@ -2229,7 +2219,7 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
       <div class="admin-menu admin-only hidden" id="adminMenu">
         <div class="admin-menu-item" data-section="edu-platform-hub" data-permission="eduPlatform">
           <div class="admin-menu-icon">🎓</div>
-          <div class="admin-menu-text"><b>المنصة التعليمية</b><span>الاشتراكات، المدرسين، الطلاب، الصفوف المتاحة، الدروس والأسئلة</span></div>
+          <div class="admin-menu-text"><b>الأساتذة</b><span>الموافقة على الأساتذة وإدارة حساباتهم وملازمهم</span></div>
           <div class="admin-menu-arrow">‹</div>
         </div>
         <div class="admin-menu-item" data-section="library-hub" data-permission="library">
@@ -3019,7 +3009,7 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
 
   <!-- دخول الأستاذ -->
   <div class="screen hidden" id="screen-teacher-login">
-    <button class="btn secondary" onclick="show('screen-welcome')">← رجوع</button>
+    <button class="btn secondary" onclick="khOpenTeacherStores()">← رجوع</button>
     <div class="card" style="text-align:center;">
       <h3 style="border:none;padding:0;justify-content:center;">🧑‍🏫 الأستاذ</h3>
     </div>
@@ -3088,7 +3078,7 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
       </button>
     </div>
     <div class="card">
-      <p>أضف صفوفك وتابع طلابك وملفاتك من هنا</p>
+      <p>بيع ملازمك وتابع طلباتك وأرباحك من هنا</p>
     </div>
     <button class="btn secondary" id="tchBooksLibraryBtn" onclick="openTeacherBooksLibrary()">💰 المحفظة</button>
     <button class="btn secondary hidden" id="tchStoreSettingsBtn" onclick="openTeacherStoreSettings()">🏪 متجري الخاص</button>
@@ -3366,6 +3356,7 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
   <!-- قائمة متاجر الأساتذة (للزبون) -->
   <div class="screen hidden" id="screen-teacher-stores">
     <button class="btn secondary" onclick="show('screen-library')">← رجوع للمكتبة</button>
+    <button class="btn" id="khTeacherEntryBtn" onclick="enterTeacherArea()" style="background:linear-gradient(135deg,#10203f,#1e3a7a);">🧑‍🏫 دخول الأستاذ</button>
     <div class="card"><h3 style="margin:0;">🏪 متاجر الأساتذة</h3><p>تصفح متجر أي أستاذ يبيع ملازمه ويوصّلها بنفسه</p></div>
     <div id="teacherStoresList"><p>جاري التحميل...</p></div>
   </div>
@@ -3547,9 +3538,9 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path class="kh-fill" d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>
       <span>الرئيسية</span>
     </button>
-    <button type="button" class="kh-nav-btn" data-kh="edu">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="kh-fill" d="M12 4L1.5 9 12 14l10.5-5z"/><path d="M5.5 11v5c0 1.7 2.9 3 6.5 3s6.5-1.3 6.5-3v-5"/><path d="M21 9.5V15"/></svg>
-      <span>المنصة</span>
+    <button type="button" class="kh-nav-btn" data-kh="edu" data-mr="1">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="kh-fill" d="M3 5.5c3-1.3 6-1.3 9 .5v14c-3-1.8-6-1.8-9-.5z"/><path d="M21 5.5c-3-1.3-6-1.3-9 .5v14c3-1.8 6-1.8 9-.5z"/><path d="M15 9.5l3 1.7-3 1.7z"/></svg>
+      <span>مرامير</span>
     </button>
     <button type="button" class="kh-nav-btn" data-kh="print">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5"/><rect class="kh-fill" x="3" y="8" width="18" height="9" rx="2"/><rect x="7" y="14" width="10" height="7" rx="1" fill="#fff"/><path d="M9.5 17.5h5"/></svg>
@@ -3717,6 +3708,166 @@ async function kwCDoc(key, ref) {
     });
   } catch (e) { console.warn('catalog hook', e); }
 })();
+
+// ===== الحماية: كل زبون يرى طلباته ورسائله فقط (ownerUid = هوية جهازه/حسابه) =====
+function kwUid() { try { return (auth.currentUser && auth.currentUser.uid) || ''; } catch (e) { return ''; } }
+function kwPriv() { try { return !!(currentStaffRole || currentTeacher); } catch (e) { return false; } }
+function kwEduThread(t) { return /^(ts|class)_/.test(t || ''); }
+// استعلام رسائل: الزبون يضيف شرط ownerUid حتى تقبله قواعد Firebase
+function kwMsgQ(q, threadId) { return (kwPriv() || kwEduThread(threadId)) ? q : q.where('ownerUid', '==', kwUid()); }
+// استعلام طلبات: الطالب يقرأ طلبات رقمه، والزبون طلبات جهازه فقط
+function kwOrdQ(q, phone, byStudentPhone) {
+  if (kwPriv()) return q;
+  try { if (byStudentPhone && currentStudent && phone && String(phone) === String(currentStudent.phone)) return q; } catch (e) {}
+  return q.where('ownerUid', '==', kwUid());
+}
+const KW_OWN = {};
+// صاحب المحادثة (الزبون) — حتى ردود الإدارة/الأستاذ تظهر له
+async function kwOwnerFor(tid) {
+  if (!tid) return '';
+  if (KW_OWN[tid] !== undefined) return KW_OWN[tid];
+  let o = '';
+  try {
+    if (tid.startsWith('order_')) { const d = await db.collection('orders').doc(tid.slice(6)).get(); o = (d.exists && d.data().ownerUid) || ''; }
+    if (!o && !tid.startsWith('staffteacher_')) {
+      const s = await db.collection('messages').where('threadId', '==', tid).get();
+      let best = 0; s.docs.forEach(d => { const m = d.data(); if (m.ownerUid && m.fromRole !== 'staff' && m.fromRole !== 'teacher' && (m.createdAt || 0) >= best) { best = m.createdAt || 0; o = m.ownerUid; } });
+    }
+    if (!o && tid.startsWith('libcustomer_')) {
+      const ph = tid.slice('libcustomer_'.length); let best = 0;
+      for (const f of ['phone', 'studentPhone']) { const s = await db.collection('orders').where(f, '==', ph).get(); s.docs.forEach(d => { const x = d.data(); if (x.ownerUid && (x.createdAt || 0) >= best) { best = x.createdAt || 0; o = x.ownerUid; } }); }
+    }
+  } catch (e) { console.warn('kwOwnerFor', e); }
+  KW_OWN[tid] = o; return o;
+}
+(function kwOwnerHook() {
+  try {
+    const fs = firebase.firestore, C = fs.CollectionReference.prototype, D = fs.DocumentReference.prototype;
+    const addO = C.add;
+    C.add = function (data) {
+      try {
+        if (this.path === 'messages' && data && typeof data === 'object' && data.ownerUid === undefined) {
+          if (!kwPriv()) return addO.call(this, Object.assign({}, data, { ownerUid: kwUid() }));
+          const self = this; return kwOwnerFor(data.threadId).then(o => addO.call(self, Object.assign({}, data, { ownerUid: o })));
+        }
+        if (this.path === 'orders' && data && typeof data === 'object' && data.ownerUid === undefined && !kwPriv()) return addO.call(this, Object.assign({}, data, { ownerUid: kwUid() }));
+      } catch (e) {}
+      return addO.apply(this, arguments);
+    };
+    const setO = D.set;
+    D.set = function (data, opt) {
+      try {
+        if (this.parent && this.parent.path === 'orders' && data && typeof data === 'object' && data.ownerUid === undefined && !kwPriv() && !(opt && (opt.merge || opt.mergeFields)))
+          return opt ? setO.call(this, Object.assign({}, data, { ownerUid: kwUid() }), opt) : setO.call(this, Object.assign({}, data, { ownerUid: kwUid() }));
+      } catch (e) {}
+      return setO.apply(this, arguments);
+    };
+  } catch (e) { console.warn('owner hook', e); }
+})();
+// موافقة الإدارة على أستاذ سجّل بنفسه
+async function kwApproveTeacher(phone, name) {
+  try { await db.collection('teacherPhoneIndex').doc(String(phone)).set({ name, approvedAt: Date.now(), approvedBy: (typeof currentStaffName !== 'undefined' && currentStaffName) || 'المشرف' }); alert('تمت الموافقة ✅ — يستطيع الأستاذ الدخول الآن'); if (typeof loadTeachersAdmin === 'function') loadTeachersAdmin(); }
+  catch (e) { alert('تعذّر: ' + (e.message || '')); }
+}
+async function kwTeacherSecret(id, t) {
+  if (t && t.password) return t.password;
+  try { const d = await db.collection('teacherSecrets').doc(id).get(); return d.exists ? (d.data().password || '') : ''; } catch (e) { return ''; }
+}
+// هل الأستاذ موافَق عليه؟ (له سجل في teacherPhoneIndex)
+async function kwTeacherApproved(phone) {
+  try { const d = await db.collection('teacherPhoneIndex').doc(String(phone)).get(); return d.exists; } catch (e) { return false; }
+}
+
+// ===== أدوات المدير الرئيسي: تجهيز الحماية + حذف طلبات 2026 =====
+function kwOwnerTools() {
+  try {
+    if (currentStaffRole !== 'admin' || document.getElementById('kwOwnerTools')) return;
+    const anchor = document.getElementById('loggedInAsCard'); if (!anchor) return;
+    const box = document.createElement('details'); box.id = 'kwOwnerTools'; box.className = 'card';
+    box.innerHTML = `<summary style="font-weight:900;cursor:pointer;">🛠️ أدوات المدير الرئيسي</summary>
+      <div style="margin-top:10px;padding:10px;border-radius:12px;background:#eef6ff;">
+        <b>🛡️ تجهيز الحماية</b>
+        <p style="font-size:13px;color:#4b5563;margin:6px 0;">يسجّل الموظفين والأساتذة والمروّجين الحاليين كحسابات موثوقة، ويخفي كلمات سر الأساتذة. اضغطه <b>مباشرة بعد</b> لصق قواعد Firebase الجديدة.</p>
+        <button class="btn" id="kwSecBtn" onclick="kwSecPrep()">🛡️ تجهيز الحماية</button>
+        <div id="kwSecOut" style="font-size:13px;white-space:pre-line;margin-top:6px;"></div>
+      </div>
+      <div style="margin-top:10px;padding:10px;border-radius:12px;background:#fff1f2;">
+        <b>🗑️ حذف طلبات سنة 2026</b>
+        <p style="font-size:13px;color:#4b5563;margin:6px 0;">يحذف الطلبات <b>المسلّمة والملغاة</b> لسنة 2026 (ومنها طلبات المروّجين) مع رسائلها. لا يحذف الطلبات المفتوحة ولا طلبات متاجر الأساتذة. ينزّل نسخة Excel قبل الحذف. حتى 5000 طلب في كل ضغطة.</p>
+        <button class="btn" style="background:#b91c1c;" id="kwDelBtn" onclick="kwDelete2026()">🗑️ فحص وحذف طلبات 2026</button>
+        <div id="kwDelOut" style="font-size:13px;white-space:pre-line;margin-top:6px;"></div>
+      </div>`;
+    anchor.insertAdjacentElement('afterend', box);
+  } catch (e) { console.warn('owner tools', e); }
+}
+async function kwSecPrep() {
+  const out = document.getElementById('kwSecOut'), btn = document.getElementById('kwSecBtn'), log = t => { out.textContent += t + '\n'; };
+  out.textContent = ''; btn.disabled = true;
+  try {
+    let n = 0;
+    const st = await db.collection('staff').get();
+    for (const d of st.docs) { const s = d.data(); if (s.username) { await db.collection('staffIdx').doc(s.username).set({ name: s.name || '', staffId: d.id, at: Date.now() }); n++; } }
+    log(`✅ الموظفون: ${n}`);
+    n = 0; let sec = 0;
+    const ts = await db.collection('teachers').get();
+    for (const d of ts.docs) {
+      const t = d.data();
+      if (t.phone && t.name) { await db.collection('teacherPhoneIndex').doc(String(t.phone)).set({ name: t.name }, { merge: true }); n++; }
+      if (t.password) { await db.collection('teacherSecrets').doc(d.id).set({ password: t.password, phone: t.phone || '' }); await d.ref.update({ password: firebase.firestore.FieldValue.delete() }); sec++; }
+    }
+    log(`✅ الأساتذة: ${n} (أُخفيت ${sec} كلمة سر)`);
+    n = 0; const pmap = {};
+    const ps = await db.collection('promoters').get();
+    for (const d of ps.docs) { const p = d.data(); pmap[d.id] = p; if (p.username && p.uid && p.active !== false) { await db.collection('promoterIdx').doc(p.username).set({ pid: d.id, uid: p.uid }); n++; } }
+    log(`✅ المروّجون: ${n}`);
+    n = 0;
+    const po = await db.collection('orders').where('promoterApp', '==', true).get();
+    for (const d of po.docs) { const o = d.data(), p = pmap[o.promoterId]; if (p && p.uid && o.promoterUid !== p.uid) { await d.ref.update({ promoterUid: p.uid }); n++; } }
+    log(`✅ ربط طلبات المروّجين: ${n}`);
+    await db.collection('settings').doc('security').set({ preparedAt: Date.now() }, { merge: true });
+    log('\n🎉 تم. الموظفون والأساتذة والمروّجون يعملون الآن بالحماية الجديدة.');
+  } catch (e) { console.error(e); log('❌ خطأ: ' + (e.message || e)); }
+  btn.disabled = false;
+}
+function kwMs(v) { return v && typeof v === 'object' ? (v.toMillis ? v.toMillis() : (v.seconds ? v.seconds * 1000 : 0)) : (+v || 0); }
+async function kwDelete2026() {
+  const out = document.getElementById('kwDelOut'), btn = document.getElementById('kwDelBtn'), log = t => { out.textContent += t + '\n'; };
+  if (currentStaffRole !== 'admin') { alert('للمدير الرئيسي فقط'); return; }
+  out.textContent = '⏳ جارٍ الفحص…\n'; btn.disabled = true;
+  try {
+    const A = new Date(2026, 0, 1).getTime(), B = new Date(2027, 0, 1).getTime();
+    const pick = [];
+    let last = null, scanned = 0;
+    while (pick.length < 5000) {
+      let q = db.collection('orders').where('createdAt', '>=', A).where('createdAt', '<', B).orderBy('createdAt').limit(1000);
+      if (last) q = q.startAfter(last);
+      const s = await q.get(); if (s.empty) break; scanned += s.size; last = s.docs[s.docs.length - 1];
+      s.docs.forEach(d => { const o = d.data(); if ((o.status === 'completed' || o.status === 'cancelled') && o.fulfillment !== 'teacher' && pick.length < 5000) pick.push(d); });
+      if (s.size < 1000) break;
+    }
+    log(`فُحص ${scanned} طلب — للحذف: ${pick.length}`);
+    if (!pick.length) { log('لا توجد طلبات للحذف ✅'); btn.disabled = false; return; }
+    const col = ['رقم المستند','رقم الطلب','التاريخ','الحالة','الاسم','الهاتف','هاتف 2','المحافظة','العنوان','المبلغ','المصدر','المروّج','ربح المروّج','تم التحاسب','المواد'];
+    const esc = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const rows = pick.map(d => { const o = d.data(); return [d.id, o.pressCode || o.waCode || '', new Date(kwMs(o.createdAt)).toLocaleString('en-GB'), o.status === 'completed' ? 'تم التسليم' : 'ملغي', o.studentName || o.name || '', o.phone || o.studentPhone || '', o.altPhone || o.phone2 || '', o.province || '', o.address || '', o.totalPrice || o.customerPrice || '', o.source || o.fulfillment || '', o.promoterName || '', o.promoterShareAmount || '', o.promoterShareSettled ? 'نعم' : (o.promoterName ? 'لا' : ''), (o.items || []).map(it => `${it.title || ''} × ${it.qty || 1}`).join(' | ')].map(esc).join(','); });
+    const csv = '\ufeff' + col.join(',') + '\n' + rows.join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `طلبات-2026-نسخة-احتياطية-${Date.now()}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    log('📥 نُزّلت النسخة الاحتياطية (Excel)');
+    const promN = pick.filter(d => d.data().source === 'promoter').length, unsettled = pick.filter(d => d.data().source === 'promoter' && !d.data().promoterShareSettled).length;
+    const typed = prompt(`سيتم حذف ${pick.length} طلب نهائياً (منها ${promN} طلب مروّجين، ${unsettled} غير محاسَب عليه).\nتأكد أن ملف النسخة الاحتياطية نزل.\n\nللتأكيد اكتب كلمة: حذف`);
+    if ((typed || '').trim() !== 'حذف') { log('أُلغي الحذف — لم يُحذف شيء'); btn.disabled = false; return; }
+    let del = 0, msgDel = 0;
+    for (let i = 0; i < pick.length; i += 30) {
+      const part = pick.slice(i, i + 30);
+      try { const ms = await db.collection('messages').where('threadId', 'in', part.map(d => 'order_' + d.id)).get(); const b = db.batch(); ms.docs.forEach(m => b.delete(m.ref)); if (ms.size) { await b.commit(); msgDel += ms.size; } } catch (e) { console.warn('msgs', e); }
+      const b2 = db.batch(); part.forEach(d => b2.delete(d.ref)); await b2.commit(); del += part.length;
+      out.textContent = out.textContent.replace(/⏳ حُذف.*\n?$/, '') + `⏳ حُذف ${del} من ${pick.length}\n`;
+    }
+    log(`✅ تم حذف ${del} طلب و ${msgDel} رسالة.` + (pick.length >= 5000 ? '\nبقيت طلبات أخرى — اضغط مرة ثانية (يُفضّل غداً بسبب الحد المجاني).' : ''));
+    try { if (typeof ordersAdminUnsubscribe !== 'undefined' && ordersAdminUnsubscribe) { ordersAdminUnsubscribe(); ordersAdminUnsubscribe = null; } } catch (e) {}
+  } catch (e) { console.error(e); log('❌ خطأ: ' + (e.message || e)); }
+  btn.disabled = false;
+}
 
 let isNavigatingViaBackButton = false;
 function shareThePlatform() {
@@ -4881,7 +5032,7 @@ document.getElementById('confirmOrderBtn').onclick = async () => {
 
     // تحقق: عندك طلب نشط عند أستاذ آخر يوصّل بنفسه؟ ما تقدر تسوي طلب جديد بمصدر مختلف لين يخلص
     try {
-      const activeCheckSnap = await Promise.race([db.collection('orders').where('phone','==', phone).where('fulfillment','==','teacher').get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+      const activeCheckSnap = await Promise.race([kwOrdQ(db.collection('orders').where('phone','==', phone).where('fulfillment','==','teacher'), phone, false).get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
       const activeTeacherOrder = activeCheckSnap.docs.map(d => d.data()).find(o => {
         const st = computeEffectiveStatus(o);
         return st !== 'completed' && st !== 'cancelled';
@@ -4990,7 +5141,7 @@ async function checkReturningCustomer() {
   setupCustomerNotifications(phone);
   try {
     await ensureAuthed();
-    const snap = await db.collection('orders').where('studentPhone','==', phone).get();
+    const snap = await kwOrdQ(db.collection('orders').where('studentPhone','==', phone), phone, true).get();
     const activeOrders = snap.docs
       .map(d => d.data())
       .map(o => ({ ...o, status: computeEffectiveStatus(o) }))
@@ -5085,7 +5236,7 @@ async function showMyOrders(phoneOverride) {
         if (savedInfo && savedInfo.phone && !phonesToCheck.includes(savedInfo.phone)) phonesToCheck.push(savedInfo.phone);
       } catch (e) { console.error(e); }
     }
-    const snaps = await Promise.all(phonesToCheck.map(ph => db.collection('orders').where('studentPhone','==', ph).get()));
+    const snaps = await Promise.all(phonesToCheck.map(ph => kwOrdQ(db.collection('orders').where('studentPhone','==', ph), ph, true).get().catch(e => { console.warn(e); return { docs: [] }; })));
     const seenIds = new Set();
     const mergedDocs = [];
     snaps.forEach(sn => sn.docs.forEach(d => { if (!seenIds.has(d.id)) { seenIds.add(d.id); mergedDocs.push(d); } }));
@@ -5093,8 +5244,8 @@ async function showMyOrders(phoneOverride) {
     // نتحقق بنفس الوقت إذا نفس الرقم مسجّل كمروّج بأي طلب
     let hasPromoterOrders = false;
     try {
-      const promoterSnap = await db.collection('orders').where('promoterPhone','==', phone).limit(1).get();
-      hasPromoterOrders = !promoterSnap.empty;
+      if (kwPriv()) { const promoterSnap = await db.collection('orders').where('promoterPhone','==', phone).limit(1).get();
+      hasPromoterOrders = !promoterSnap.empty; }
     } catch(e) { console.error(e); }
     // لو ما عنده طلبات زبون عادية إطلاقاً بس عنده طلبات كمروّج، نوديه مباشرة لصفحته الكاملة بدل ما نوريه "لا توجد طلبات"
     if (snap.empty && hasPromoterOrders) { openPromoterView(phone); return; }
@@ -5117,7 +5268,7 @@ async function showMyOrders(phoneOverride) {
     try {
       // رسائل طلبات هذا الزبون فقط (مجموعات من 30)
       const tids = rows.map(r => 'order_' + r.id); const msgDocs = [];
-      for (let i = 0; i < tids.length; i += 30) { const q = await db.collection('messages').where('threadId','in', tids.slice(i, i + 30)).where('readByCustomer','==', false).get(); msgDocs.push(...q.docs); }
+      for (let i = 0; i < tids.length; i += 30) { const q = await kwMsgQ(db.collection('messages').where('threadId','in', tids.slice(i, i + 30)).where('readByCustomer','==', false), '').get(); msgDocs.push(...q.docs); }
       msgDocs.forEach(d => {
         const tid = d.data().threadId || '';
         if (tid.startsWith('order_')) {
@@ -5285,7 +5436,7 @@ document.getElementById('adminLoginBtn').onclick = async () => {
 // مراقب مستقل وبسيط لعدد الطلبات الجديدة (منفصل تماماً عن أي كود ثاني، حتى ما يتأثر بأي خلل بمكان ثاني)
 let newOrdersBadgeListenerStarted = false;
 function setupNewOrdersBadgeWatcher() {
-  if (newOrdersBadgeListenerStarted) return;
+  if (newOrdersBadgeListenerStarted || !kwPriv()) return;
   newOrdersBadgeListenerStarted = true;
   let firstSnap = true;
   db.collection('orders').where('status','==','pending').onSnapshot(snap => {
@@ -5319,6 +5470,7 @@ function enterAdminPanel() {
   autoCleanupOldMessages();
 
   if (currentStaffRole === 'admin') {
+    kwOwnerTools();
     document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
     populateGradeSelects(GRADES);
   } else {
@@ -5464,9 +5616,10 @@ document.getElementById('repairTeacherAccountsBtn').onclick = async () => {
     for (const d of snap.docs) {
       const t = d.data();
       if (t.phone && t.name) { try { await db.collection('teacherPhoneIndex').doc(t.phone).set({ name: t.name }); } catch(e) { console.error(e); } }
-      if (!t.password) { skippedNoPass++; continue; }
+      const kwPw = await kwTeacherSecret(d.id, t);
+      if (!kwPw) { skippedNoPass++; continue; }
       try {
-        await secondaryAuth.createUserWithEmailAndPassword(teacherEmailFromPhone(t.phone), t.password);
+        await secondaryAuth.createUserWithEmailAndPassword(teacherEmailFromPhone(t.phone), kwPw);
         await secondaryAuth.signOut();
         fixed++;
       } catch(e) {
@@ -5500,7 +5653,8 @@ document.getElementById('addTeacherBtn').onclick = async () => {
     alert('تعذّر إنشاء حساب الدخول: ' + (e.message || 'خطأ غير معروف'));
     return;
   }
-  await db.collection('teachers').add({ name, phone, password, gender: document.getElementById('tchGenderNew').value, addedBy: currentStaffName, createdAt: Date.now() });
+  const kwTRef = await db.collection('teachers').add({ name, phone, gender: document.getElementById('tchGenderNew').value, addedBy: currentStaffName, createdAt: Date.now() });
+  try { await db.collection('teacherSecrets').doc(kwTRef.id).set({ password, phone }); } catch (e) { console.warn(e); }
   await db.collection('teacherPhoneIndex').doc(phone).set({ name });
   alert(`تمت الإضافة ✅ — بواسطة: ${currentStaffName}`);
   document.getElementById('tchName').value=''; document.getElementById('tchPhone').value=''; document.getElementById('tchPass').value='';
@@ -5515,6 +5669,9 @@ async function loadTeachersAdmin() {
     teacherSelect.innerHTML = '<option value="">بدون تحديد</option>' + snap.docs.map(d => `<option>${d.data().name}</option>`).join('');
   }
   if (snap.empty) { list.innerHTML = '<p>لا يوجد مدرسين مضافين بعد.</p>'; return; }
+  const kwSec = {}, kwIdx = new Set();
+  try { (await db.collection('teacherSecrets').get()).docs.forEach(x => kwSec[x.id] = x.data().password); } catch (e) {}
+  try { (await db.collection('teacherPhoneIndex').get()).docs.forEach(x => kwIdx.add(x.id)); } catch (e) {}
   const gradeOptions = GRADES.map(g => `<option>${g}</option>`).join('');
   const classesSnap = await db.collection('teacherClasses').get();
   const classesByTeacher = {};
@@ -5540,7 +5697,7 @@ async function loadTeachersAdmin() {
       : '<p style="font-size:12px;color:#8a90a3;">ما فيه محاضرات مرفوعة له بعد.</p>';
     return `<div class="admin-list-item" style="flex-direction:column;align-items:stretch;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
-        <div><b>${t.name}</b><br><span style="color:#888;">📞 ${t.phone}</span><br><span style="color:#0e8fa8;font-size:13px;">📚 ${classesText}</span><br><span style="color:#888;">أضافه: ${t.addedBy||'—'}</span></div>
+        <div><b>${t.name}</b>${kwIdx.has(String(t.phone)) ? '' : ` <span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:2px 8px;font-size:12px;">⏳ بانتظار الموافقة</span> <button class="small-btn" data-n="${String(t.name).replace(/"/g,'')}" onclick="kwApproveTeacher('${t.phone}', this.dataset.n)">✅ موافقة</button>`}<br><span style="color:#888;">📞 ${t.phone}</span><br><span style="color:#0e8fa8;font-size:13px;">📚 ${classesText}</span><br><span style="color:#888;">أضافه: ${t.addedBy||'—'}</span></div>
         <div style="display:flex;gap:6px;">
           <button class="small-btn" onclick="openChat('staffteacher_${t.phone}','💬 ${t.name.replace(/'/g,"\\'")}')">💬 دردشة</button>
           <button class="small-btn" onclick="toggleTeacherLecturePanel('${d.id}')">🎬 إضافة محاضرة</button>
@@ -5551,7 +5708,7 @@ async function loadTeachersAdmin() {
         <div style="flex:1;min-width:160px;">
           <span style="font-size:12px;color:#8a90a3;">🔑 كلمة السر: </span>
           <span id="tchPassView-${d.id}" style="font-weight:bold;letter-spacing:1px;">••••••</span>
-          <span id="tchPassRaw-${d.id}" class="hidden">${t.password || '—'}</span>
+          <span id="tchPassRaw-${d.id}" class="hidden">${t.password || kwSec[d.id] || '—'}</span>
         </div>
         <button class="small-btn" onclick="toggleTeacherPasswordView('${d.id}')">👁️ عرض</button>
         <button class="small-btn" onclick="copyTeacherPassword('${d.id}')">📋 نسخ</button>
@@ -5622,7 +5779,7 @@ function copyTeacherPassword(teacherId) {
 }
 async function changeTeacherPassword(teacherId, phone) {
   const teacherDoc = await db.collection('teachers').doc(teacherId).get();
-  const oldPassword = teacherDoc.data().password;
+  const oldPassword = await kwTeacherSecret(teacherId, teacherDoc.data());
   if (!oldPassword) { alert('ما عندنا كلمة السر القديمة لهذا الحساب محفوظة، فما نقدر نغيّرها آلياً. اطلب منه يتواصل عبر واتساب من زر "نسيت كلمة السر" بصفحة الدخول.'); return; }
   const newPassword = prompt('اكتب كلمة السر الجديدة للأستاذ (6 أحرف على الأقل):');
   if (!newPassword) return;
@@ -5633,7 +5790,8 @@ async function changeTeacherPassword(teacherId, phone) {
     await secondaryAuth.signInWithEmailAndPassword(teacherEmailFromPhone(phone), oldPassword);
     await secondaryAuth.currentUser.updatePassword(newPassword);
     await secondaryAuth.signOut();
-    await db.collection('teachers').doc(teacherId).update({ password: newPassword });
+    await db.collection('teacherSecrets').doc(teacherId).set({ password: newPassword, phone }, { merge: true });
+    try { await db.collection('teachers').doc(teacherId).update({ password: firebase.firestore.FieldValue.delete() }); } catch (e) {}
     alert('تم تغيير كلمة السر بنجاح ✅');
     loadTeachersAdmin();
   } catch(e) {
@@ -5662,8 +5820,10 @@ async function addTeacherLecture(teacherId, teacherName) {
 async function deleteTeacher(id) {
   if (!confirm('حذف هذا المدرّس؟ لن يتمكن من الدخول بعد الحذف.')) return;
   const teacherDoc = await db.collection('teachers').doc(id).get();
-  const t = teacherDoc.exists ? teacherDoc.data() : null;
+  const t = teacherDoc.exists ? { ...teacherDoc.data() } : null;
+  if (t) t.password = await kwTeacherSecret(id, t);
   await db.collection('teachers').doc(id).delete();
+  try { await db.collection('teacherSecrets').doc(id).delete(); if (t && t.phone) await db.collection('teacherPhoneIndex').doc(String(t.phone)).delete(); } catch (e) { console.warn(e); }
   // نحذف حساب الدخول الفعلي أيضاً (عبر تطبيق ثانوي حتى ما يأثر على جلستك) حتى يقدر يسجّل بنفس رقم هاتفه من جديد لاحقاً
   if (t && t.phone && t.password) {
     try {
@@ -5724,6 +5884,7 @@ document.getElementById('addEmployeeBtn').onclick = async () => {
     }
     await secAuth.signOut();
     await db.collection('staff').add({ name, username, permissions, createdAt: Date.now() });
+    try { await db.collection('staffIdx').doc(username).set({ name, at: Date.now() }); } catch (e) { console.warn('staffIdx', e); }
     alert('تمت إضافة الموظف ✅');
     document.getElementById('empName').value=''; document.getElementById('empUsername').value=''; document.getElementById('empPass').value='';
     ['permEduPlatform','permLibrary','permEmployees','permSupport','permAnnouncements']
@@ -5783,6 +5944,7 @@ async function saveEmployeePermissions(id) {
 }
 async function deleteEmployee(id) {
   if (!confirm('حذف هذا الموظف؟ لن يتمكن من الدخول بعد الحذف.')) return;
+  try { const sd = await db.collection('staff').doc(id).get(); if (sd.exists && sd.data().username) await db.collection('staffIdx').doc(sd.data().username).delete(); } catch (e) { console.warn(e); }
   await db.collection('staff').doc(id).delete();
   loadEmployeesAdmin();
 }
@@ -9189,7 +9351,7 @@ document.getElementById('teacherRegisterBtn').onclick = async () => {
   const phone = toEnglishDigits(document.getElementById('teacherRegPhone').value.trim().replace(/[\s\-]/g,''));
   const password = document.getElementById('teacherRegPass').value;
   const gender = document.getElementById('teacherRegGender').value; // male | female
-  const mode = document.getElementById('teacherRegMode').value; // teaching | booklets | both
+  const mode = 'booklets'; // بيع ملازم فقط
   const grade = document.getElementById('teacherRegGrade').value;
   const subject = document.getElementById('teacherRegSubject').value.trim();
   if (!name || !phone || !password) { setMsg('teacherRegisterMsg','عبّئ الاسم ورقم الهاتف وكلمة السر', false); return; }
@@ -9197,12 +9359,11 @@ document.getElementById('teacherRegisterBtn').onclick = async () => {
   if (mode !== 'booklets' && (!grade || !subject)) { setMsg('teacherRegisterMsg','اختر الصف والمادة اللي تدرّسها', false); return; }
   try {
     await auth.createUserWithEmailAndPassword(teacherEmailFromPhone(phone), password);
-    await db.collection('teachers').add({ name, phone, password, gender, mode, addedBy: 'تسجيل ذاتي', createdAt: Date.now() });
-    await db.collection('teacherPhoneIndex').doc(phone).set({ name });
+    await db.collection('teachers').add({ name, phone, gender, mode, addedBy: 'تسجيل ذاتي', createdAt: Date.now() });
     if (mode !== 'booklets') {
       await db.collection('teacherClasses').add({ teacherName: name, teacherPhone: phone, grade, subject, createdAt: Date.now() });
     }
-    setMsg('teacherRegisterMsg','تم التسجيل بنجاح ✅ سجّل دخولك الآن من تبويب "تسجيل الدخول"', true);
+    setMsg('teacherRegisterMsg','تم التسجيل بنجاح ✅ حسابك بانتظار موافقة الإدارة، وبعدها تسجّل دخولك', true);
     document.getElementById('teacherRegName').value = '';
     document.getElementById('teacherRegPhone').value = '';
     document.getElementById('teacherRegPass').value = '';
@@ -9226,10 +9387,10 @@ document.getElementById('teacherLoginBtn').onclick = async () => {
     const q = await db.collection('teachers').where('phone','==',phone).limit(1).get();
     if (q.empty) { setMsg('teacherLoginMsg','حسابك موجود لكن بياناتك ناقصة، تواصل مع الإدارة', false); return; }
     const t = q.docs[0].data();
+    if (!(await kwTeacherApproved(t.phone))) { setMsg('teacherLoginMsg','⏳ حسابك بانتظار موافقة الإدارة', false); try { await auth.signOut(); } catch (e) {} return; }
     currentTeacher = { id: q.docs[0].id, ...t };
     document.getElementById('teacherWelcomeText').textContent = `👋 مرحباً ${teacherTitle(t.gender)} ${t.name}`;
     document.getElementById('teacherPhotoPreview').src = t.photo || DEFAULT_AVATAR;
-    db.collection('teacherPhoneIndex').doc(t.phone).set({ name: t.name }).catch(e => console.error(e));
     applyTeacherModeUI();
     watchOwnTeacherMode();
     setupTeacherOrderMessageNotifications();
@@ -9469,7 +9630,7 @@ function watchOwnTeacherMode() {
   }, e => console.error(e));
 }
 function applyTeacherModeUI() {
-  const mode = (currentTeacher && currentTeacher.mode) || 'both';
+  const mode = 'booklets'; // المنصة التعليمية أُلغيت: الأستاذ يبيع الملازم فقط
   const isTeaching = mode === 'teaching' || mode === 'both';
   const isBooklets = mode === 'booklets' || mode === 'both';
 
@@ -9847,7 +10008,7 @@ async function khLoadMaramirSettings() {
   return MR_SETTINGS;
 }
 function khApplyMaramirHomeCard() {
-  const card = document.querySelector('.kh-card-maramir');
+  const card = document.querySelector('.kh-card-mrhome') || document.querySelector('.kh-card-maramir');
   if (!card) return;
   card.classList.toggle('hidden', MR_SETTINGS.enabled === false);
   const t = document.getElementById('khMrHomeTitle'); if (t) t.textContent = MR_SETTINGS.title || 'متجر مرامير';
@@ -11086,7 +11247,7 @@ async function openChat(threadId, title) {
   }
   if (me.role !== 'staff' && threadId.startsWith('order_')) {
     try {
-      const snap = await db.collection('messages').where('threadId','==', threadId).where('readByCustomer','==', false).get();
+      const snap = await kwMsgQ(db.collection('messages').where('threadId','==', threadId).where('readByCustomer','==', false), threadId).get();
       await Promise.all(snap.docs.map(d => d.ref.update({ readByCustomer: true })));
     } catch(e) { console.error(e); }
   }
@@ -11123,6 +11284,7 @@ document.getElementById('chatBackBtn').onclick = () => {
 async function purgeOldChatMessages(threadId) {
   // محادثة الزبون مع المكتبة (libcustomer_) تبقى دائمة ولا تُحذف تلقائياً أبداً
   if (threadId.startsWith('libcustomer_')) return;
+  if (!kwPriv()) return; // الحذف للإدارة/الأستاذ فقط
   // نجلب كل رسائل هذي المحادثة (فلتر مساواة وحيد، ما يحتاج فهرس مركّب)
   // ونفلتر القديمة (أكثر من 7 أيام) محلياً قبل الحذف
   const cutoff = Date.now() - CHAT_MAX_AGE_MS;
@@ -11136,9 +11298,10 @@ function startChatMessagesListener(threadId) {
   const isOrderThread = threadId.startsWith('order_');
   const isStaffTeacherThread = threadId.startsWith('staffteacher_');
   const isLibCustomerThread = threadId.startsWith('libcustomer_');
-  currentChatUnsubscribe = db.collection('messages')
-    .where('threadId','==', threadId)
+  currentChatUnsubscribe = kwMsgQ(db.collection('messages')
+    .where('threadId','==', threadId), threadId)
     .onSnapshot({ includeMetadataChanges: true }, snap => {
+      try { if (kwPriv()) { let ob = 0; snap.docs.forEach(d => { const m = d.data(); if (m.ownerUid && m.fromRole !== 'staff' && m.fromRole !== 'teacher' && (m.createdAt || 0) >= ob) { ob = m.createdAt || 0; KW_OWN[threadId] = m.ownerUid; } }); } } catch (e) {}
       const list = document.getElementById('chatMessagesList');
       if (snap.empty) { list.innerHTML = '<div class="card"><p>لا توجد رسائل بعد. ابدأ المحادثة!</p></div>'; return; }
       const messages = snap.docs.map(d => ({ ...d.data(), _pending: d.metadata.hasPendingWrites })).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
@@ -11377,9 +11540,9 @@ function setupLibraryCustomerChatBadge(phone) {
   libCustomerBadgeListenerPhone = phone;
   requestNotificationPermissionQuietly();
   let firstSnapshot = true;
-  db.collection('messages')
+  kwMsgQ(db.collection('messages')
     .where('threadId','==', `libcustomer_${phone}`)
-    .where('readByCustomer','==', false)
+    .where('readByCustomer','==', false), `libcustomer_${phone}`)
     .onSnapshot(snap => {
       const count = snap.docs.filter(d => d.data().fromRole === 'staff').length;
       updateLibraryCustomerChatBadge(count);
@@ -12702,7 +12865,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     if (!user.email) return; // مستخدم مجهول (Anonymous)، ما فيه شي نسترجعه له
 
     // استرجاع جلسة الطالب
-    if (!currentStudent && user.email && user.email.endsWith('@'+STUDENT_AUTH_DOMAIN)) {
+    if (!currentStudent && user.email && user.email.endsWith('@'+STUDENT_AUTH_DOMAIN)) { try { await auth.signOut(); } catch (e) {} return; }
+    if (false) {
       const phone = user.email.split('@')[0];
       const savedSession = localStorage.getItem('kawthar_session');
       try {
@@ -12752,10 +12916,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
         const q = await db.collection('teachers').where('phone','==',phone).limit(1).get();
         if (!q.empty) {
           const t = q.docs[0].data();
+          if (!(await kwTeacherApproved(t.phone))) { try { await auth.signOut(); } catch (e) {} return; }
           currentTeacher = { id: q.docs[0].id, ...t };
           document.getElementById('teacherWelcomeText').textContent = `👋 مرحباً ${teacherTitle(t.gender)} ${t.name}`;
           document.getElementById('teacherPhotoPreview').src = t.photo || DEFAULT_AVATAR;
-          db.collection('teacherPhoneIndex').doc(t.phone).set({ name: t.name }).catch(e => console.error(e));
           applyTeacherModeUI();
           watchOwnTeacherMode();
           setupTeacherOrderMessageNotifications();
@@ -12791,6 +12955,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 })();
 
 async function selfEscalateMyOrders(phone) {
+  return; // أُلغي: تغيير الحالات من الإدارة فقط
   // كل جهاز يحدّث بس طلباته هو (المرتبطة برقم هاتفه) — ما يقرأ ولا يلمس طلبات أي زبون ثاني إطلاقاً
   if (!phone) return;
   try {
@@ -13106,7 +13271,7 @@ function kwWatchOrderMsgs(getIds, flag, onAdded, onSnap) {
     for (let i = 0; i < ids.length; i += 30) {
       const tids = ids.slice(i, i + 30).map(id => 'order_' + id);
       let first = true;
-      subs.push(db.collection('messages').where('threadId', 'in', tids).where(flag, '==', false).onSnapshot(snap => {
+      subs.push(kwMsgQ(db.collection('messages').where('threadId', 'in', tids).where(flag, '==', false), '').onSnapshot(snap => {
         if (!first) snap.docChanges().forEach(ch => { if (ch.type === 'added') onAdded(ch.doc.data()); });
         first = false; if (onSnap) onSnap();
       }, e => console.error(e)));
@@ -13279,7 +13444,7 @@ function setupCustomerNotifications(phone) {
   const knownStatus = {};
   const myOrderIds = new Set();
   let kwMsgRefreshC = null;
-  db.collection('orders').where('studentPhone','==', phone).onSnapshot(snap => {
+  kwOrdQ(db.collection('orders').where('studentPhone','==', phone), phone, true).onSnapshot(snap => {
     snap.docChanges().forEach(change => {
       myOrderIds.add(change.doc.id);
       const o = change.doc.data();
@@ -14930,7 +15095,7 @@ window.tbRefreshCartPrices = async function () {
 
   const NAV_SCREENS = {
     'screen-welcome': 'home',
-    'screen-edu-platform': 'edu',
+    'screen-maramir': 'edu',
     'screen-print-shop': 'print',
     'screen-library': 'store',
     'screen-teacher-stores': 'store',
@@ -15005,6 +15170,7 @@ window.tbRefreshCartPrices = async function () {
     if (typeof checkReturningCustomer === 'function') { try { checkReturningCustomer(); } catch (e) { console.error(e); } }
   };
   window.khOpenTeacherStores = function () {
+    try { const eb = document.getElementById('khTeacherEntryBtn'); if (eb) eb.textContent = currentTeacher ? '🧑‍🏫 لوحة الأستاذ' : '🧑‍🏫 دخول الأستاذ'; } catch (e) {}
     if (currentScreenId() === 'screen-welcome' || khFromGlobalNav) khNavFromHome();
     show('screen-teacher-stores');
     if (typeof loadTeacherStoresList === 'function') loadTeacherStoresList();
@@ -15048,7 +15214,7 @@ window.tbRefreshCartPrices = async function () {
   function onNavClickInner(key) {
     if (key !== 'home' && key !== 'store') khNavFromHome();
     if (key === 'home') show('screen-welcome');
-    else if (key === 'edu') show('screen-edu-platform');
+    else if (key === 'edu') khOpenMaramir();
     else if (key === 'print') show('screen-print-shop');
     else if (key === 'store') khOpenLibrary();
     else if (key === 'orders') {
@@ -15359,7 +15525,7 @@ window.tbRefreshCartPrices = async function () {
     { title: 'الكتب المنهجية', sub: 'حجز كتب المدرسة حسب الصف', icon: '📗', words: 'كتب منهجيه مدرسيه منهج مدرسه صف حجز وزاريه', go: () => { if (typeof openTextbooksScreen === 'function') openTextbooksScreen(); } },
     { title: 'الدفاتر', sub: 'كل أنواع الدفاتر', icon: '📓', words: 'دفاتر دفتر', go: () => { if (typeof openNotebooksScreen === 'function') openNotebooksScreen(); } },
     { title: 'الكراسات', sub: 'فولدرات الكراسات', icon: '📔', words: 'كراسات كراسه فولدر', go: () => { if (typeof openWorkbookFoldersScreen === 'function') openWorkbookFoldersScreen(); } },
-    { title: 'منصة الكوثر التعليمية', sub: 'دخول الأستاذ والطالب', icon: '🎓', words: 'منصه تعليميه دروس طالب استاذ دخول تسجيل اسئله امتحان', go: () => show('screen-edu-platform') },
+    { title: 'متجر مرامير', sub: 'ملازم وفيديوهات الأستاذة مريم', icon: '📘', words: 'مرامير مريم ملازم فيديوهات شروحات', go: () => khOpenMaramir() },
     { title: 'متاجر الأساتذة', sub: 'ملازم الأساتذة مباشرة', icon: '🏪', words: 'متاجر متجر اساتذه استاذ', go: () => khOpenTeacherStores() },
     { title: 'طلباتي', sub: 'متابعة طلباتك السابقة', icon: '🧾', words: 'طلباتي طلبات طلب تتبع توصيل سله', go: () => { if (typeof showMyOrders === 'function') showMyOrders(); } }
   ];
