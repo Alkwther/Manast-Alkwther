@@ -1110,6 +1110,7 @@ main{max-width:560px;margin:0 auto;padding:20px 14px 100px;}#screen-textbooks /*
 .admin-section[data-section="edu-platform-hub"] .admin-menu-item:not([data-section="teachers"]) { display:none !important; }
 button[onclick^="toggleTeacherLecturePanel"], [id^="tchLecturePanel-"] { display:none !important; }
 #tchBuyCodeBtn, #tchFreeLessonsBtn, #tchAddClassCard, #tchClassesHeading, #teacherClassesList { display:none !important; }
+.admin-menu-item[data-section="library-customers"], button[data-section="library-customers"] { display:none !important; }
 </style>
 </head>
 <body>
@@ -3654,7 +3655,7 @@ try {
 
 // ===== تخزين الكتالوج في هاتف الزبون (الأسعار، أسماء المواد، الكتب، الدفاتر، الكراسات) =====
 // الزبون يقرأ وثيقة واحدة فقط (settings/catalogVer) لكل فتح؛ إذا ما تغيّر شي من المدير تُعرض البيانات من الهاتف بدون قراءات
-const KW_CAT_COLLS = ['books','notebooks','workbooks','workbookFolders','textbookGrades','textbookSubjects'];
+const KW_CAT_COLLS = ['books','notebooks','workbooks','workbookFolders','textbookGrades','textbookSubjects','teachers'];
 const KW_CAT_DOCS = ['settings/textbookPricing','settings/gradeSubjects','settings/deliverySchedule'];
 const KW_CAT_TTL = 24 * 3600e3; // احتياط: تحديث إجباري مرة باليوم
 function kwIsStaffish() { try { return !!(currentStaffRole || currentTeacher); } catch (e) { return false; } }
@@ -3778,6 +3779,187 @@ async function kwTeacherApproved(phone) {
   try { const d = await db.collection('teacherPhoneIndex').doc(String(phone)).get(); return d.exists; } catch (e) { return false; }
 }
 
+// ===== وقت آخر تعديل لكل طلب (من خادم Firebase) — حتى تجلب الأجهزة "الجديد فقط" =====
+(function kwUpdatedHook() {
+  try {
+    const fs = firebase.firestore, C = fs.CollectionReference.prototype, D = fs.DocumentReference.prototype, B = fs.WriteBatch.prototype, T = fs.Transaction && fs.Transaction.prototype;
+    const isOrd = r => { try { return r && r.parent && r.parent.path === 'orders'; } catch (e) { return false; } };
+    const stamp = v => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, v, { updatedAt: fs.FieldValue.serverTimestamp() }) : v;
+    const a0 = C.add; C.add = function (v) { if (this.path === 'orders') return a0.call(this, stamp(v)); return a0.apply(this, arguments); };
+    ['set', 'update'].forEach(n => {
+      const o = D[n]; D[n] = function (v) { if (isOrd(this) && typeof v === 'object') { const args = [...arguments]; args[0] = stamp(v); return o.apply(this, args); } return o.apply(this, arguments); };
+      const ob = B[n]; if (ob) B[n] = function (ref, v) { if (isOrd(ref) && typeof v === 'object') { const args = [...arguments]; args[1] = stamp(v); return ob.apply(this, args); } return ob.apply(this, arguments); };
+      if (T && T[n]) { const ot = T[n]; T[n] = function (ref, v) { if (isOrd(ref) && typeof v === 'object') { const args = [...arguments]; args[1] = stamp(v); return ot.apply(this, args); } return ot.apply(this, arguments); }; }
+    });
+  } catch (e) { console.warn('updatedAt hook', e); }
+})();
+
+// ===== نسخة الطلبات المحفوظة في جهاز الإدارة: تُحمَّل كاملة مرة واحدة، وبعدها "الجديد فقط" =====
+const KWO = { map: null, last: 0, syncAt: 0, syncing: null, saveT: null };
+function kwIdb() {
+  return new Promise((res, rej) => { const r = indexedDB.open('kwOrdersStore', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function kwIdbGet(k) { const d = await kwIdb(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function kwIdbSet(k, v) { const d = await kwIdb(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+function kwTsMs(v) { return v && typeof v === 'object' ? (v.toMillis ? v.toMillis() : (v.seconds ? v.seconds * 1000 : 0)) : (+v || 0); }
+function kwPlain(o) { const x = {}; for (const k in o) { const v = o[k]; x[k] = (v && typeof v === 'object' && typeof v.toMillis === 'function') ? v.toMillis() : v; } return x; }
+async function kwLoadLocal() {
+  if (KWO.map) return;
+  try { const v = await kwIdbGet('orders'); if (v && v.map) { KWO.map = v.map; KWO.last = v.last || 0; } } catch (e) { console.warn('idb', e); }
+  if (!KWO.map) { KWO.map = {}; KWO.last = 0; }
+}
+function kwSaveLocal() { clearTimeout(KWO.saveT); KWO.saveT = setTimeout(() => { kwIdbSet('orders', { map: KWO.map, last: KWO.last }).catch(e => console.warn('idb save', e)); }, 1500); }
+function kwMergeDocs(docs, adv) {
+  if (!KWO.map) return;
+  let ch = 0;
+  docs.forEach(d => { if (!d || !d.exists && d.exists !== undefined) return; const o = d.data(); if (!o) return; const u = kwTsMs(o.updatedAt); KWO.map[d.id] = kwPlain(o); if (adv && u > KWO.last) KWO.last = u; ch++; });
+  if (ch) kwSaveLocal();
+}
+// مزامنة: أول مرة على الجهاز تقرأ كل الطلبات، بعدها فقط ما تغيّر (updatedAt أحدث)
+async function kwSync(force) {
+  if (!kwPriv()) return;
+  await kwLoadLocal();
+  if (KWO.syncing) return KWO.syncing;
+  if (!force && Date.now() - KWO.syncAt < 60000) return;
+  KWO.syncing = (async () => {
+    try {
+      if (!KWO.full) { try { KWO.full = !!(await kwIdbGet('ordersFull')); } catch (e) {} }
+      if (!KWO.full) {
+        const s = await db.collection('orders').get();
+        KWO.map = {}; s.docs.forEach(d => { const o = d.data(); KWO.map[d.id] = kwPlain(o); const u = kwTsMs(o.updatedAt); if (u > KWO.last) KWO.last = u; });
+        KWO.full = true; try { await kwIdbSet('ordersFull', Date.now()); } catch (e) {}
+      } else {
+        const s = await db.collection('orders').where('updatedAt', '>', firebase.firestore.Timestamp.fromMillis(KWO.last || 1)).get();
+        kwMergeDocs(s.docs, true);
+      }
+      KWO.syncAt = Date.now(); kwSaveLocal();
+    } catch (e) { console.warn('kwSync', e); }
+  })().finally(() => { KWO.syncing = null; });
+  return KWO.syncing;
+}
+// بديل عن db.collection('orders').get() داخل الإدارة: من النسخة المحفوظة (بدون قراءات تقريباً)
+async function kwOrdersAll() {
+  await kwSync();
+  const docs = Object.entries(KWO.map || {}).filter(([, o]) => !o._deleted).map(([id, o]) => ({ id, exists: true, ref: db.collection('orders').doc(id), data: () => Object.assign({}, o) }));
+  return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f) };
+}
+function kwMarkDeleted(id) { try { if (KWO.map && KWO.map[id]) { KWO.map[id]._deleted = true; kwSaveLocal(); } } catch (e) {} }
+// تحديث فوري للنسخة المحلية من أي مستمع حي على الطلبات (آخر 200، الطلبات الجديدة...)
+function kwFeed(snap) { try { if (kwPriv() && snap && snap.docs) { kwLoadLocal().then(() => kwMergeDocs(snap.docs)); } } catch (e) {} }
+
+// ===== أرشيف Cloudflare: الطلبات المغلقة بعد أسبوع تُنقل للأرشيف وتُحذف من Firebase =====
+let KW_ARCH = null;
+async function kwArchCfg(force) {
+  if (KW_ARCH && !force) return KW_ARCH;
+  try { const d = await db.collection('settings').doc('archive').get(); KW_ARCH = d.exists ? d.data() : {}; } catch (e) { KW_ARCH = {}; }
+  return KW_ARCH;
+}
+async function kwArchCall(path, body, needAuth) {
+  const cfg = await kwArchCfg(); if (!cfg.url) throw new Error('رابط الأرشيف غير مضبوط');
+  const h = { 'Content-Type': 'application/json' };
+  if (needAuth) h.Authorization = 'Bearer ' + await auth.currentUser.getIdToken();
+  const r = await fetch(cfg.url.replace(/\/+$/, '') + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.err || ('HTTP ' + r.status));
+  return j;
+}
+// هل يُؤرشف هذا الطلب؟ مغلق منذ أسبوع، وليس لمروّج ولا لأستاذ
+function kwArchivable(o, cut) {
+  if (!o || o._deleted) return false;
+  if (o.status !== 'completed' && o.status !== 'cancelled') return false;
+  const t = Math.max(+o.createdAt || 0, +o.completedAt || 0, +o.cancelledAt || 0, +o.deliveringAt || 0);
+  if (!t || t > cut) return false;
+  if (o.source === 'promoter' || o.promoterApp || o.promoterName || o.promoterId) return false;
+  if (o.fulfillment === 'teacher' || o.fulfillmentTeacherName) return false;
+  if (o.teacherPayouts && Object.keys(o.teacherPayouts).length) return false;
+  if ((o.items || []).some(it => it && it.teacherName)) return false;
+  return true;
+}
+async function kwArchiveRun(manual) {
+  const out = document.getElementById('kwArchOut'), log = t => { if (out) out.textContent += t + '\n'; };
+  if (out) out.textContent = '';
+  const cfg = await kwArchCfg(true);
+  if (!cfg.url) { log('⚠️ ضع رابط الأرشيف أولاً'); return; }
+  await kwSync(true);
+  const cut = Date.now() - 7 * 864e5;
+  const pick = Object.entries(KWO.map || {}).filter(([, o]) => kwArchivable(o, cut)).map(([id, o]) => Object.assign({}, o, { id }));
+  log(`طلبات للأرشفة: ${pick.length}`);
+  let done = 0, msgs = 0;
+  for (let i = 0; i < pick.length; i += 150) {
+    const part = pick.slice(i, i + 150);
+    await kwArchCall('/archive', { orders: part }, true); // أولاً نحفظ في الأرشيف…
+    for (let k = 0; k < part.length; k += 30) {             // …وبعد نجاح الحفظ فقط نحذف من Firebase
+      const ch = part.slice(k, k + 30);
+      try { const ms = await db.collection('messages').where('threadId', 'in', ch.map(o => 'order_' + o.id)).get(); if (ms.size) { const b = db.batch(); ms.docs.forEach(m => b.delete(m.ref)); await b.commit(); msgs += ms.size; } } catch (e) { console.warn('msgs', e); }
+      const b2 = db.batch(); ch.forEach(o => b2.delete(db.collection('orders').doc(o.id))); await b2.commit();
+      ch.forEach(o => { if (KWO.map[o.id]) KWO.map[o.id]._archived = Date.now(); });
+      done += ch.length;
+    }
+    if (out) out.textContent = out.textContent.replace(/⏳.*\n?$/, '') + `⏳ أُرشف ${done} من ${pick.length}\n`;
+  }
+  kwSaveLocal();
+  await db.collection('settings').doc('archive').set({ lastRun: Date.now(), lastCount: done }, { merge: true });
+  log(`✅ أُرشف ${done} طلب وحُذف ${msgs} رسالة من Firebase.`);
+}
+// تلقائياً مرة كل أسبوع عند فتح الإدارة
+async function kwArchiveAuto() {
+  try {
+    if (!kwPriv() || typeof currentStaffRole === 'undefined' || !currentStaffRole) return;
+    const cfg = await kwArchCfg(true);
+    if (!cfg.url || (cfg.lastRun && Date.now() - cfg.lastRun < 7 * 864e5)) return;
+    await db.collection('settings').doc('archive').set({ lastRun: Date.now() }, { merge: true }); // قفل حتى لا يكرره جهاز ثانٍ
+    await kwArchiveRun(false);
+  } catch (e) { console.warn('archive auto', e); }
+}
+async function kwArchSaveUrl() {
+  const v = (document.getElementById('kwArchUrl').value || '').trim().replace(/\/ping\/?$/, '').replace(/\/+$/, '');
+  if (!/^https:\/\/[^\s]+$/.test(v)) { alert('اكتب رابط الأرشيف (يبدأ بـ https://)'); return; }
+  try { const r = await fetch(v + '/ping'); const j = await r.json(); if (!j.ok) throw new Error(j.err || 'لا يستجيب'); await db.collection('settings').doc('archive').set({ url: v }, { merge: true }); KW_ARCH = null; alert(`✅ تم الربط — في الأرشيف ${j.archived} طلب`); }
+  catch (e) { alert('تعذّر الاتصال بالأرشيف: ' + (e.message || e)); }
+}
+// بحث الإدارة في الأرشيف (يعمل من أي جهاز)
+async function kwArchSearch(q) {
+  const box = document.getElementById('kwArchResults'); if (!box) return;
+  box.innerHTML = '<p>⏳ جارٍ البحث في الأرشيف…</p>';
+  try {
+    const j = await kwArchCall('/search', { q }, true);
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    box.innerHTML = j.rows.length ? `<p style="font-weight:900;">📦 من الأرشيف: ${j.rows.length}</p>` + j.rows.map(o => `<div class="card" style="margin:8px 0;padding:10px;">
+      <b>${esc(o.studentName || o.name)}</b> — ${esc(o.studentPhone || o.phone)}<br>
+      <span style="font-size:13px;color:#555;">${new Date(+o.createdAt || 0).toLocaleDateString('en-GB')} • ${o.status === 'completed' ? '✅ تم التسليم' : '❌ ملغي'} • ${esc(o.totalPrice)} د.ع • ${esc(o.province)} ${o.waCode || o.pressCode ? '• 🔢 ' + esc(o.waCode || o.pressCode) : ''}</span><br>
+      <span style="font-size:13px;">${esc((o.items || []).map(it => (it.title || '') + ' × ' + (it.qty || 1)).join('، '))}</span><br>
+      <span style="font-size:12px;color:#777;">${esc(o.address)}</span></div>`).join('') : '<p>لا توجد نتائج في الأرشيف.</p>';
+  } catch (e) { box.innerHTML = '<p>⚠️ ' + (e.message || e) + '</p>'; }
+}
+window.addEventListener('load', () => {
+  try {
+    if (typeof performGlobalOrderSearch !== 'function') return;
+    const orig = performGlobalOrderSearch;
+    window.performGlobalOrderSearch = async function () {
+      const r = await orig.apply(this, arguments);
+      try {
+        const q = (document.getElementById('ordersSearchGlobal').value || '').trim(), rb = document.getElementById('ordersSearchResults');
+        if (q && rb && (await kwArchCfg()).url) { const d = document.createElement('div'); d.innerHTML = `<button class="btn secondary" onclick="kwArchSearch(${JSON.stringify(q).replace(/"/g, '&quot;')})">📦 ابحث أيضاً في الأرشيف (الطلبات القديمة)</button><div id="kwArchResults"></div>`; rb.appendChild(d); }
+      } catch (e) {}
+      return r;
+    };
+  } catch (e) {}
+});
+// الزبون: استرجاع طلباته القديمة من الأرشيف (رقم الهاتف + رقم أحد طلباته)
+async function kwRestoreMine() {
+  let ph = ''; try { ph = (JSON.parse(localStorage.getItem('kawthar_delivery_info') || 'null') || {}).phone || ''; } catch (e) {}
+  ph = prompt('رقم هاتفك الذي طلبت به:', ph); if (!ph) return;
+  const code = prompt('اكتب رقم أحد طلباتك السابقة (الموجود في رسالة تأكيد الطلب):'); if (!code) return;
+  try {
+    const j = await kwArchCall('/mine', { phone: toEnglishDigits(ph), code: toEnglishDigits(code.trim()) }, false);
+    const LK = 'kwMyOrders', c = JSON.parse(localStorage.getItem(LK) || '{}');
+    j.rows.forEach(o => { c[o.id] = o; });
+    localStorage.setItem(LK, JSON.stringify(c));
+    alert(`✅ استُرجع ${j.rows.length} طلب`);
+    showMyOrders(toEnglishDigits(ph));
+  } catch (e) { alert('⚠️ ' + (e.message || e)); }
+}
+
 // ===== أدوات المدير الرئيسي: تجهيز الحماية + حذف طلبات 2026 =====
 function kwOwnerTools() {
   try {
@@ -3791,6 +3973,14 @@ function kwOwnerTools() {
         <button class="btn" id="kwSecBtn" onclick="kwSecPrep()">🛡️ تجهيز الحماية</button>
         <div id="kwSecOut" style="font-size:13px;white-space:pre-line;margin-top:6px;"></div>
       </div>
+      <div style="margin-top:10px;padding:10px;border-radius:12px;background:#ecfdf5;">
+        <b>📦 أرشيف الطلبات (Cloudflare)</b>
+        <p style="font-size:13px;color:#4b5563;margin:6px 0;">كل أسبوع تُنقل الطلبات المسلّمة والملغاة (عدا المروّجين والأساتذة) إلى الأرشيف وتُحذف من Firebase تلقائياً.</p>
+        <input id="kwArchUrl" dir="ltr" placeholder="https://kawthar-archive....workers.dev" style="width:100%;">
+        <button class="btn secondary" onclick="kwArchSaveUrl()">🔗 حفظ رابط الأرشيف</button>
+        <button class="btn" onclick="kwArchiveRun(true)">📦 أرشفة الآن</button>
+        <div id="kwArchOut" style="font-size:13px;white-space:pre-line;margin-top:6px;"></div>
+      </div>
       <div style="margin-top:10px;padding:10px;border-radius:12px;background:#fff1f2;">
         <b>🗑️ حذف طلبات سنة 2026</b>
         <p style="font-size:13px;color:#4b5563;margin:6px 0;">يحذف الطلبات <b>المسلّمة والملغاة</b> لسنة 2026 (ومنها طلبات المروّجين) مع رسائلها. لا يحذف الطلبات المفتوحة ولا طلبات متاجر الأساتذة. ينزّل نسخة Excel قبل الحذف. حتى 5000 طلب في كل ضغطة.</p>
@@ -3798,6 +3988,7 @@ function kwOwnerTools() {
         <div id="kwDelOut" style="font-size:13px;white-space:pre-line;margin-top:6px;"></div>
       </div>`;
     anchor.insertAdjacentElement('afterend', box);
+    kwArchCfg(true).then(c => { const i = document.getElementById('kwArchUrl'); if (i && c.url) i.value = c.url; });
   } catch (e) { console.warn('owner tools', e); }
 }
 async function kwSecPrep() {
@@ -5224,7 +5415,7 @@ async function showMyOrders(phoneOverride) {
   show('screen-my-orders'); // نفتح الشاشة فوراً حتى لو صار تأخير أو خطأ بتحميل الطلبات
   const list = document.getElementById('myOrdersList');
   // الطالب يشوف طلباته المسجلة برقم حسابه وبرقم التوصيل اللي استخدمه، والكل يگدر يشوف طلبات رقم ثاني
-  const notYouLink = `<div style="text-align:center;margin:0 0 12px;"><button type="button" class="small-btn" onclick="switchMyOrdersPhone()" style="font-weight:bold;">📱 عرض الطلبات برقم ثاني</button>${phoneOverride && currentStudent && phoneOverride !== currentStudent.phone ? ` <button type="button" class="small-btn" onclick="showMyOrders()" style="font-weight:bold;">↩️ طلبات حسابي</button>` : ''}</div>`;
+  const notYouLink = `<div style="text-align:center;margin:0 0 12px;"><button type="button" class="small-btn" onclick="kwRestoreMine()" style="font-weight:bold;margin-inline-end:6px;">📦 استرجاع طلباتي القديمة</button><button type="button" class="small-btn" onclick="switchMyOrdersPhone()" style="font-weight:bold;">📱 عرض الطلبات برقم ثاني</button>${phoneOverride && currentStudent && phoneOverride !== currentStudent.phone ? ` <button type="button" class="small-btn" onclick="showMyOrders()" style="font-weight:bold;">↩️ طلبات حسابي</button>` : ''}</div>`;
   list.innerHTML = notYouLink + '<p style="text-align:center;">جاري التحميل...</p>';
   try {
     await ensureAuthed();
@@ -5240,6 +5431,13 @@ async function showMyOrders(phoneOverride) {
     const seenIds = new Set();
     const mergedDocs = [];
     snaps.forEach(sn => sn.docs.forEach(d => { if (!seenIds.has(d.id)) { seenIds.add(d.id); mergedDocs.push(d); } }));
+    // طلبات الزبون محفوظة في هاتفه: تبقى ظاهرة حتى لو حُذفت من الخادم بعد أسبوع
+    try {
+      const LK = 'kwMyOrders', c = JSON.parse(localStorage.getItem(LK) || '{}');
+      mergedDocs.forEach(d => { try { c[d.id] = kwPlain(d.data()); } catch (e) {} });
+      Object.entries(c).forEach(([id, o]) => { if (!seenIds.has(id) && phonesToCheck.includes(o.studentPhone)) { seenIds.add(id); mergedDocs.push({ id, exists: true, ref: db.collection('orders').doc(id), data: () => Object.assign({}, o, { _archived: true }) }); } });
+      localStorage.setItem(LK, JSON.stringify(c));
+    } catch (e) { console.warn('my orders cache', e); }
     const snap = { empty: mergedDocs.length === 0, docs: mergedDocs };
     // نتحقق بنفس الوقت إذا نفس الرقم مسجّل كمروّج بأي طلب
     let hasPromoterOrders = false;
@@ -5469,6 +5667,7 @@ function enterAdminPanel() {
   registerFcmToken('staff', currentStaffRole === 'admin' ? 'owner' : currentStaffName);
   autoCleanupOldMessages();
 
+  setTimeout(kwArchiveAuto, 8000); // أرشفة أسبوعية تلقائية
   if (currentStaffRole === 'admin') {
     kwOwnerTools();
     document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
@@ -7323,11 +7522,12 @@ function loadOrdersAdmin() {
 
   ordersAdminUnsubscribe = db.collection('orders').orderBy('createdAt','desc').limit(200)
     .onSnapshot((snap) => {
+      kwFeed(snap);
 
   // إحصائية الطلبات (يومي/أسبوعي/شهري/سنوي) — بالخلفية بدون ما توقف عرض الطلبات
   (async () => {
     try {
-      const allSnap = await db.collection('orders').get();
+      const allSnap = await kwOrdersAll(); // من نسخة الجهاز بدل قراءة كل الطلبات
       const now = new Date();
       const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       const startOfWeek = startOfToday - 6 * 24 * 60 * 60 * 1000; // آخر 7 أيام (تشمل اليوم)
@@ -7529,7 +7729,7 @@ async function performGlobalOrderSearch() {
   document.getElementById('convertAllToArrivedBtn').classList.add('hidden');
   document.getElementById('ordersSearchClearBtn').classList.remove('hidden');
   try {
-    const snap = await db.collection('orders').get();
+    const snap = await kwOrdersAll();
     const qLower = qRaw.toLowerCase();
     const qDigits = qRaw.replace(/\D/g,'');
     const qIdMatch = qRaw.replace(/^#/,'').trim();
@@ -9046,6 +9246,7 @@ async function convertAllDeliveringToArrived() {
 async function deleteOrder(id) {
   if (!confirm('حذف هذا الطلب بالكامل؟')) return;
   await db.collection('orders').doc(id).delete();
+  kwMarkDeleted(id);
   loadOrdersAdmin();
   loadTeacherEarningsAdmin();
 }
@@ -10077,8 +10278,8 @@ async function khOpenMaramir() {
   if (seq !== mrLoadSeq) return;
   const tName = MR_SETTINGS.teacherName;
   const [tRes, iRes] = await Promise.allSettled([
-    tsTimeout(db.collection('teachers').where('name', '==', tName).limit(1).get(), 10000),
-    tsTimeout(db.collection('books').where('teacherName', '==', tName).where('storeItem', '==', true).get(), 10000)
+    tsTimeout(kwCGet('mr_t', db.collection('teachers').where('name', '==', tName).limit(1)), 10000),
+    tsTimeout(kwCGet('mr_b', db.collection('books').where('teacherName', '==', tName).where('storeItem', '==', true)), 10000)
   ]);
   if (seq !== mrLoadSeq) return;
   if (tRes.status === 'fulfilled' && !tRes.value.empty) {
@@ -10472,7 +10673,7 @@ async function loadTeacherStoresList() {
     } catch (e) { /* ما فيه نسخة محلية بعد */ }
   }
   try {
-    const snap = await tsTimeout(q.get(), 10000);
+    const snap = await tsTimeout(kwCGet('ts_list', q), 10000);
     if (seq !== tsLoadSeq) return;
     const arr = tsMapDocs(snap);
     tsCacheSet(arr);
@@ -10607,7 +10808,7 @@ async function openTeacherStoreDetail(teacherName) {
   } catch (e) { /* ما فيه نسخة محلية */ }
 
   // الأستاذ والمواد بنفس الوقت (بدل وحدة بعد الثانية)
-  const [tRes, iRes] = await Promise.allSettled([tsTimeout(tq.get(), 10000), tsTimeout(iq.get(), 10000)]);
+  const [tRes, iRes] = await Promise.allSettled([tsTimeout(kwCGet('ts_t_' + teacherName, tq), 10000), tsTimeout(kwCGet('ts_i_' + teacherName, iq), 10000)]);
   if (seq !== tsDetailSeq) return;
   if (tRes.status === 'fulfilled' && !tRes.value.empty) {
     const tData = tRes.value.docs[0].data();
@@ -13055,7 +13256,7 @@ function setAppIconBadge(count) {
 
 async function refreshBellBadge() {
   try {
-    const allOrdersSnap = await db.collection('orders').get();
+    const allOrdersSnap = await kwOrdersAll();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
@@ -13081,7 +13282,7 @@ async function openNotificationCenter() {
   const list = document.getElementById('notificationCenterList');
   list.innerHTML = '<p>جاري التحميل...</p>';
   try {
-    const allOrdersSnap = await db.collection('orders').get();
+    const allOrdersSnap = await kwOrdersAll();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
@@ -13160,7 +13361,7 @@ async function openNotificationItem(type, id, orderId, threadId) {
 // علّم كل الإشعارات الحالية كمقروءة الآن، وابدأ التتبع من هذي اللحظة فصاعداً
 async function markAllCurrentNotificationsReadNow() {
   try {
-    const allOrdersSnap = await db.collection('orders').get();
+    const allOrdersSnap = await kwOrdersAll();
     const ordersSnap = { docs: allOrdersSnap.docs.filter(d => d.data().seenByStaff !== true), size: 0 };
     ordersSnap.size = ordersSnap.docs.length;
     const msgsSnap = await db.collection('messages').where('readByStaff','==', false).get();
@@ -15307,7 +15508,7 @@ window.tbRefreshCartPrices = async function () {
     teachersLoading = (async () => {
       try {
         await waitForAuthCheck();
-        const snap = await withTimeout(db.collection('teachers').where('storeEnabled', '==', true).limit(20).get(), 10000);
+        const snap = await withTimeout(kwCGet('tch_home', db.collection('teachers').where('storeEnabled', '==', true).limit(20)), 10000);
         const raw = snap.docs.map(d => d.data()).filter(t => t && t.name);
         teachers = raw.map(t => ({ name: t.name, photo: t.photo || '' }));
         // نحفظ القائمة بالجهاز حتى شاشة "متاجر الأساتذة" تنفتح فوراً
