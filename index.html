@@ -3765,6 +3765,65 @@ async function kwOwnerFor(tid) {
     };
   } catch (e) { console.warn('owner hook', e); }
 })();
+/* ── القضاء/الناحية حسب مدن: بحث احترافي للزبون + حفظ رقم منطقة مدن مع الطلب ── */
+var KWMD=(function(){
+  var ALIAS={'بغداد':1,'كربلاء':2,'الانبار':3,'بابل':4,'البصره':5,'دهوك':6,'ديالي':7,'اربيل':8,'كركوك':9,'ميسان':10,'المثني':11,'النجف':12,'نينوي':13,'الديوانيه':14,'القادسيه':14,'صلاح الدين':15,'السليمانيه':16,'حلبجه':16,'ذي قار':17,'واسط':18};
+  var n0=function(t){return String(t||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()};
+  var G=null;try{G=JSON.parse(localStorage.getItem('kwMdGeo2')||'null')}catch(e){}
+  var IDX={},loading=null,PICK={};
+  function fsdb(){try{if(typeof db!=='undefined'&&db&&db.collection)return db}catch(e){}try{return firebase.firestore()}catch(e){return null}}
+  function load(){if(G&&G.regions&&Date.now()-G.t<7*864e5)return Promise.resolve(G);if(loading)return loading;var d0=fsdb();if(!d0)return Promise.resolve(G);
+    loading=d0.collection('settings').doc('modonGeo').get().then(function(d){if(!d.exists)return G;var x=d.data(),rg={};try{rg=typeof x.regions==='string'?JSON.parse(x.regions):(x.regions||{})}catch(e){}
+      G={t:Date.now(),at:x.at||0,regions:rg};IDX={};try{localStorage.setItem('kwMdGeo2',JSON.stringify(G))}catch(e){}return G}).catch(function(){return G}).then(function(g){loading=null;return g});return loading}
+  function cid(gov){return ALIAS[n0(gov)]||0}
+  function regs(gov){var id=cid(gov);return id&&G&&G.regions?(G.regions[id]||G.regions[String(id)]||[]):[]}
+  function norm(t){return String(t||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064Aa-z0-9]+/gi,' ').trim().toLowerCase()
+    .split(' ').filter(Boolean).map(function(w){return w.length>3&&w.indexOf('ال')===0?w.slice(2):(w.length>4&&w.indexOf('وال')===0?w.slice(3):w)})}
+  function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;var i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
+  function index(gov){var id=cid(gov);if(IDX[id])return IDX[id];return IDX[id]=regs(gov).map(function(r){var w=norm(r[1]);return {id:String(r[0]),name:r[1],w:w,j:w.join(' ')}})}
+  function find(gov,q){var L=index(gov),qw=norm(q);if(!qw.length)return L.slice(0,40);var qj=qw.join(' '),out=[];
+    L.forEach(function(r){var sc=0,ok=true;qw.forEach(function(w){if(!ok)return;var best=0;r.w.forEach(function(rw){if(rw===w)best=Math.max(best,6);else if(rw.indexOf(w)===0)best=Math.max(best,4);else if(rw.indexOf(w)>=0)best=Math.max(best,2);else if(w.length>=4&&(lev1(rw,w)||lev1(rw.slice(0,w.length),w)))best=Math.max(best,1)});
+      if(!best&&r.j.replace(/ /g,'').indexOf(w)>=0)best=1;if(!best)ok=false;sc+=best});if(!ok)return;if(r.j===qj)sc+=100;else if(r.j.indexOf(qj)===0)sc+=30;out.push({id:r.id,name:r.name,sc:sc})});
+    return out.sort(function(a,b){return b.sc-a.sc||a.name.length-b.name.length}).slice(0,40)}
+  function key(gov,t){return cid(gov)+'|'+norm(t).join(' ')}
+  function match(gov,text){var c=cid(gov);if(!c)return null;var k=key(gov,text);if(PICK[k])return {cid:c,rid:PICK[k]};
+    var qj=norm(text).join(' ');if(!qj)return null;var ex=index(gov).filter(function(r){return r.j===qj})[0];return ex?{cid:c,rid:ex.id}:null}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function provOf(el){var id=el.id||'',pid=id==='district'?'province':id.replace('District','Province').replace('district','province');return document.getElementById(pid)}
+  var CSS=false;function css(){if(CSS)return;CSS=true;var st=document.createElement('style');st.textContent='.kwmdL{display:none;margin-top:4px;max-height:230px;overflow:auto;background:#fff;border:1px solid #d7dde8;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.15);text-align:right}.kwmdI{padding:11px 14px;border-bottom:1px solid #f1f3f7;cursor:pointer;font-size:15px;color:#14213D}.kwmdI:hover,.kwmdI:active{background:#fff7e0}.kwmdH{font-size:12.5px;margin:4px 0 10px;color:#8a90a3;text-align:right}.kwmdH.ok{color:#16a34a;font-weight:700}.kwmdH.bad{color:#dc2626;font-weight:700}';document.head.appendChild(st)}
+  function bind(el,strict){if(el._kwmd)return;el._kwmd=1;css();el.setAttribute('autocomplete','off');
+    var host=el.closest('.iw,.inp')||el,L=document.createElement('div');L.className='kwmdL';var H=document.createElement('div');H.className='kwmdH';host.insertAdjacentElement('afterend',H);host.insertAdjacentElement('afterend',L);
+    function prov(){var p=provOf(el);return p?p.value:''}
+    function hint(){var g=prov(),has=regs(g).length;if(!g||!has){H.textContent='';H.className='kwmdH';return}
+      if(el.dataset.mrid){H.textContent='✓ منطقة مطابقة لشركة التوصيل';H.className='kwmdH ok'}
+      else if(el.value.trim()){var m=match(g,el.value);if(m){el.dataset.mrid=m.rid;H.textContent='✓ منطقة مطابقة لشركة التوصيل';H.className='kwmdH ok'}
+        else{H.textContent=strict?'⚠️ اختر القضاء أو الناحية من القائمة':'لم تجد منطقتك في القائمة؟ اكتبها كما هي ✍️';H.className='kwmdH'+(strict?' bad':'')}}
+      else{H.textContent='اكتب جزءاً من اسم القضاء أو الناحية واختر من القائمة';H.className='kwmdH'}}
+    function show(){var g=prov();if(!regs(g).length){L.style.display='none';hint();return}var r=find(g,el.value);
+      L.innerHTML=r.length?r.map(function(x){return '<div class="kwmdI" data-id="'+esc(x.id)+'">📍 '+esc(x.name)+'</div>'}).join(''):'<div class="kwmdH" style="padding:10px 14px">'+(strict?'لا توجد منطقة بهذا الاسم — جرّب جزءاً من الاسم':'لا توجد بهذا الاسم — اكتب منطقتك كما هي وسنضبطها نحن')+'</div>';L.style.display='block';hint()}
+    L.addEventListener('mousedown',function(e){e.preventDefault()});
+    L.addEventListener('click',function(e){var it=e.target.closest('.kwmdI');if(!it)return;var g=prov(),r=index(g).filter(function(x){return x.id===it.dataset.id})[0];if(!r)return;
+      el.value=r.name;el.dataset.mrid=r.id;PICK[key(g,r.name)]=r.id;L.style.display='none';hint();try{el.dispatchEvent(new Event('change',{bubbles:true}))}catch(e2){}el.blur()});
+    el.addEventListener('input',function(){el.dataset.mrid='';show()});
+    el.addEventListener('focus',function(){load().then(show)});
+    el.addEventListener('blur',function(){setTimeout(function(){L.style.display='none';hint()},200)});
+    var p=provOf(el);if(p)p.addEventListener('change',function(){el.dataset.mrid='';IDX={};load().then(hint)});
+    load().then(function(){if(document.activeElement===el)show();else hint()})}
+  /* يرجع خطأ إذا كان الحقل «صارم» والمنطقة غير مختارة */
+  function check(el){var p=provOf(el),g=p?p.value:'';if(!regs(g).length)return '';if(el.dataset.mrid)return '';var m=match(g,el.value);if(m){el.dataset.mrid=m.rid;return ''}return 'اختر القضاء أو الناحية من القائمة'}
+  function enrich(data,isUpd){try{if(!data||typeof data!=='object'||data.province===undefined||data.district===undefined||data.modonRegionId!==undefined)return data;
+    var m=match(data.province,data.district);if(!G)return data;var o={};for(var k in data)o[k]=data[k];o.modonCityId=cid(data.province)||null;o.modonRegionId=m?String(m.rid):null;return o}catch(e){return data}}
+  return {load:load,bind:bind,check:check,match:match,find:find,regs:regs,cid:cid,enrich:enrich,_pick:PICK}
+})();
+
+(function kwMdHook(){try{var fs=firebase.firestore,C=fs.CollectionReference.prototype,D=fs.DocumentReference.prototype;
+  var W=function(){return Promise.race([KWMD.load(),new Promise(function(r){setTimeout(r,2500)})])};
+  var need=function(d){return d&&typeof d==='object'&&d.district!==undefined&&d.province!==undefined&&d.modonRegionId===undefined};
+  var a0=C.add;C.add=function(data){if(this.path==='orders'&&need(data)){var self=this,args=[].slice.call(arguments);return W().then(function(){args[0]=KWMD.enrich(data);return a0.apply(self,args)})}return a0.apply(this,arguments)};
+  var s0=D.set;D.set=function(data){if(this.parent&&this.parent.path==='orders'&&need(data)){var self=this,args=[].slice.call(arguments);return W().then(function(){args[0]=KWMD.enrich(data);return s0.apply(self,args)})}return s0.apply(this,arguments)};
+  var u0=D.update;D.update=function(data){if(this.parent&&this.parent.path==='orders'&&arguments.length===1&&need(data)){var self=this;return W().then(function(){return u0.call(self,KWMD.enrich(data,true))})}return u0.apply(this,arguments)};
+}catch(e){console.warn('modon hook',e)}})();
+document.addEventListener('focusin',function(e){var el=e.target;if(el&&el.tagName==='INPUT'&&/^(ckDistrict|qoDistrict|district|extOrderDistrict|poDistrict|eoDistrict-.+)$/.test(el.id||''))KWMD.bind(el)},true);
 // موافقة الإدارة على أستاذ سجّل بنفسه
 async function kwApproveTeacher(phone, name) {
   try { await db.collection('teacherPhoneIndex').doc(String(phone)).set({ name, approvedAt: Date.now(), approvedBy: (typeof currentStaffName !== 'undefined' && currentStaffName) || 'المشرف' }); alert('تمت الموافقة ✅ — يستطيع الأستاذ الدخول الآن'); if (typeof loadTeachersAdmin === 'function') loadTeachersAdmin(); }
