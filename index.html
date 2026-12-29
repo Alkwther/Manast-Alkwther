@@ -9031,6 +9031,9 @@ function renderOrderCard(id, o, unreadCount, mode) {
         <label>تاريخ الاستلام المتوقع</label>
         <input id="eoDeliveryDate-${id}" type="date" value="${new Date(o.deliveringThresholdAt || computeDeliveringThresholdAt(o.createdAt)).toISOString().slice(0,10)}">
         ` : ''}
+        <label>✂️ تقسيم إلى وصولات لمدن (اختياري — للطلب الكبير)</label>
+        <input id="eoReceipts-${id}" dir="ltr" inputmode="numeric" placeholder="مثال: 150000 + 120000 + 90000" value="${(o.receipts||[]).length > 1 ? o.receipts.join(' + ') : ''}">
+        <div style="font-size:12px;color:#8a90a3;margin:-4px 0 8px;">كل مبلغ = وصل (طلب منفصل في مدن بسعره). اتركه فارغاً لوصل واحد.</div>
         <button class="btn" onclick="saveOrderEdit('${id}')">💾 حفظ التعديلات</button>
       </div>` : ''}
     </div>`;
@@ -9082,10 +9085,17 @@ async function saveOrderEdit(id) {
   if (items.length === 0) { alert('لازم تبقي مادة واحدة على الأقل بالطلب'); return; }
   const subtotal = items.reduce((s,it) => s + it.price*it.qty, 0);
   const totalPrice = subtotal + deliveryFee;
+  const rcEl = document.getElementById(`eoReceipts-${id}`);
+  const rcArr = rcEl ? toEnglishDigits(rcEl.value).split(/[+،,\s]+/).map(x => +x.replace(/\D/g, '')).filter(x => x > 0) : [];
+  if (rcArr.length > 1) {
+    const sum = rcArr.reduce((a, b) => a + b, 0);
+    if (sum !== totalPrice && !confirm(`مجموع الوصولات ${sum.toLocaleString('en')} لا يساوي مجموع الطلب ${totalPrice.toLocaleString('en')}. حفظ رغم ذلك؟`)) return;
+  }
   try {
     await db.collection('orders').doc(id).update({
       studentName, studentPhone: phone, phone, altPhone, province, district, landmark,
-      items, subtotal, deliveryFee, totalPrice, deliveringThresholdAt, edited: true, editedAt: Date.now()
+      items, subtotal, deliveryFee, totalPrice, deliveringThresholdAt, edited: true, editedAt: Date.now(),
+      receipts: rcArr.length > 1 ? rcArr : firebase.firestore.FieldValue.delete()
     });
     alert('تم حفظ التعديلات ✅ — الزبون بيشوف الطلب المعدّل وعلامة "تم التعديل" بمجرد ما يفتح "طلباتي"');
     loadOrdersAdmin();
