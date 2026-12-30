@@ -3765,6 +3765,15 @@ async function kwOwnerFor(tid) {
     };
   } catch (e) { console.warn('owner hook', e); }
 })();
+
+/* حل مشكلة الطلب عبر واتساب المطبعة (بدون كتابة في Firebase) */
+function kwWaProb(code, prob) {
+  const t = 'طلب رقم ' + (code || '') + ' — بخصوص المشكلة: ' + (prob || '') + '\nالحل: ';
+  return 'https://wa.me/9647708170195?text=' + encodeURIComponent(t);
+}
+function kwWaBtn(code, prob) {
+  return '<a href="' + kwWaProb(code, prob) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:#16a34a;color:#fff;border-radius:10px;padding:9px 14px;font-weight:bold;text-decoration:none;">💬 حل المشكلة عبر واتساب</a>';
+}
 /* ── القضاء/الناحية حسب مدن: بحث احترافي للزبون + حفظ رقم منطقة مدن مع الطلب ── */
 var KWMD=(function(){
   var ALIAS={'بغداد':1,'كربلاء':2,'الانبار':3,'بابل':4,'البصره':5,'دهوك':6,'ديالي':7,'اربيل':8,'كركوك':9,'ميسان':10,'المثني':11,'النجف':12,'نينوي':13,'الديوانيه':14,'القادسيه':14,'صلاح الدين':15,'السليمانيه':16,'حلبجه':16,'ذي قار':17,'واسط':18};
@@ -5556,7 +5565,7 @@ async function showMyOrders(phoneOverride) {
         ${o.customerId ? `<p ${textColor} style="font-weight:bold;">🪪 رقم الزبون: ${o.customerId}</p>` : ''}
         <p ${textColor} style="font-size:13px;color:#8a90a3;">${o.fulfillment === 'teacher' ? `🚚 التوصيل: الأستاذ ${o.fulfillmentTeacherName||''}` : '🚚 التوصيل: المكتبة'}</p>
         ${o.fulfillment !== 'teacher' && (o.status === 'pending' || o.status === 'processing' || o.status === 'delivering') ? `<p ${textColor} style="font-weight:bold;color:#0e6fa8;">📅 موعد التوصيل المتوقع: ${formatArabicDayDate(getEstimatedDeliveryDate(o))}</p>` : ''}
-        ${o.hasProblem ? `<p style="background:#b91c1c;color:#fff;border-radius:8px;padding:8px 12px;font-weight:bold;">⚠️ في مشكلة بطلبك: ${o.problemText||''}</p>` : ''}
+        ${o.hasProblem ? `<div style="background:#b91c1c;color:#fff;border-radius:8px;padding:8px 12px;font-weight:bold;">⚠️ في مشكلة بطلبك: ${String(o.problemText||'').replace(/[<>&]/g,'')}<br>${kwWaBtn(o.pressCode||o.waCode||o.id, o.problemText)}</div>` : ''}
         <p ${textColor}>${itemsText}</p>
         <p style="color:${o.status==='cancelled'?'#d1d5db':'#8a90a3'};">مواد: ${o.subtotal||o.totalPrice} د.ع + توصيل: ${o.deliveryFee||0} د.ع</p>
         <p ${textColor}><b>المجموع: ${o.totalPrice} د.ع</b></p>
@@ -12847,7 +12856,7 @@ async function openPressOrderView(id) {
         '<h3 style="margin:0 0 4px;color:' + S1.c + ';">' + S1.t + '</h3>' +
         '<p style="margin:0;color:#5b6478;">' + S1.n + '</p>' + bar + deliv +
       '</div>' +
-      (o.libProblem ? '<div class="card" style="background:#fef2f2;border-inline-start:5px solid #b91c1c;"><p style="margin:0;font-weight:bold;color:#991b1b;">⚠️ يوجد ملاحظة على طلبك:</p><p style="margin:6px 0 0;color:#7f1d1d;">' + esc2(o.libProblem) + '</p><p style="margin:6px 0 0;color:#8a90a3;font-size:13px;">للاستفسار راسلنا على صفحتنا</p></div>' : '') +
+      (o.libProblem ? '<div class="card" style="background:#fef2f2;border-inline-start:5px solid #b91c1c;"><p style="margin:0;font-weight:bold;color:#991b1b;">⚠️ يوجد ملاحظة على طلبك:</p><p style="margin:6px 0 0;color:#7f1d1d;">' + esc2(o.libProblem) + '</p>' + kwWaBtn(o.pressCode, o.libProblem) + '</div>' : '') +
       '<div class="card">' +
         '<p style="margin:0 0 8px;font-weight:bold;">تم تثبيت حجز طلبكم ✅ يرجى التأكد من الطلب ورقم الهاتف والعنوان</p>' +
         (o.pressCode ? '<p style="margin:0 0 6px;">🔢 رقم الطلب: <b dir="ltr">' + esc2(o.pressCode) + '</b></p>' : '') +
