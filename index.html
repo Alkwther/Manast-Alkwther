@@ -10262,6 +10262,7 @@ document.getElementById('submitTeacherBookletBtn').onclick = async () => {
       storeItem: tchUploadDestination === 'store',
       addedBy: currentTeacher.name, createdAt: Date.now()
     });
+    try { await db.collection('settings').doc('catalogVer').set({ v: Date.now() }, { merge: true }); } catch (e) { console.warn('catalogVer', e); }
     alert(`تم الرفع ✅ — حصتك من كل نسخة: ${teacherShare} دينار`);
     show('screen-teacher-dashboard');
   } catch(e) { console.error(e); alert(`صار خطأ أثناء الرفع: ${e.code || ''} ${e.message || 'خطأ غير معروف'}`); }
@@ -10357,7 +10358,7 @@ async function khOpenMaramir() {
   const tName = MR_SETTINGS.teacherName;
   const [tRes, iRes] = await Promise.allSettled([
     tsTimeout(kwCGet('mr_t', db.collection('teachers').where('name', '==', tName).limit(1)), 10000),
-    tsTimeout(kwCGet('mr_b', db.collection('books').where('teacherName', '==', tName).where('storeItem', '==', true)), 10000)
+    tsTimeout(db.collection('books').where('teacherName', '==', tName).where('storeItem', '==', true).get(), 10000)
   ]);
   if (seq !== mrLoadSeq) return;
   if (tRes.status === 'fulfilled' && !tRes.value.empty) {
@@ -10886,7 +10887,7 @@ async function openTeacherStoreDetail(teacherName) {
   } catch (e) { /* ما فيه نسخة محلية */ }
 
   // الأستاذ والمواد بنفس الوقت (بدل وحدة بعد الثانية)
-  const [tRes, iRes] = await Promise.allSettled([tsTimeout(kwCGet('ts_t_' + teacherName, tq), 10000), tsTimeout(kwCGet('ts_i_' + teacherName, iq), 10000)]);
+  const [tRes, iRes] = await Promise.allSettled([tsTimeout(kwCGet('ts_t_' + teacherName, tq), 10000), tsTimeout(iq.get(), 10000)]);
   if (seq !== tsDetailSeq) return;
   if (tRes.status === 'fulfilled' && !tRes.value.empty) {
     const tData = tRes.value.docs[0].data();
