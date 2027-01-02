@@ -8710,41 +8710,62 @@ async function openBookView(bookId) {
   } catch(e) { console.error(e); box.innerHTML = '<div class="card"><p>تعذّر تحميل المادة. تأكد من اتصالك بالإنترنت.</p></div>'; }
 }
 
+let libViewUnsub = null;
 async function openOrderView(orderId) {
   show('screen-order-view');
   const box = document.getElementById('orderViewContent');
   box.innerHTML = '<p style="text-align:center;padding:30px;">جاري التحميل...</p>';
+  if (libViewUnsub) { try { libViewUnsub(); } catch(e) {} libViewUnsub = null; }
+  if (typeof pressViewUnsub !== 'undefined' && pressViewUnsub) { try { pressViewUnsub(); } catch(e) {} pressViewUnsub = null; }
+  const esc2 = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  // نفس شكل صفحة طلبات برنامج الموظفين: جديد = قيد التنفيذ، تم النسخ = قيد التجهيز
+  const MAP = { pending:'pending', processing:'processing', delivering:'delivering', completed:'completed', cancelled:'cancelled' };
+  const render1 = (o) => {
+    const st = MAP[computeEffectiveStatus(o)] || 'pending', S1 = PRESS_STATUS[st] || PRESS_STATUS.pending;
+    const steps = ['pending','processing','delivering','completed'], si = steps.indexOf(st);
+    const stepNames = { pending:'قيد التنفيذ', processing:'قيد التجهيز', delivering:'قيد التوصيل', completed:'تم التسليم' };
+    const bar = st === 'cancelled' ? '' :
+      '<div style="display:flex;gap:4px;margin:12px 0 4px;">' + steps.map((k,i) =>
+        '<div style="flex:1;text-align:center;font-size:11.5px;color:' + (i <= si ? S1.c : '#9aa3b5') + ';font-weight:' + (i === si ? '800' : '500') + ';">' +
+        '<div style="height:6px;border-radius:4px;margin-bottom:5px;background:' + (i <= si ? S1.c : '#e5e7eb') + ';"></div>' + stepNames[k] + '</div>').join('') + '</div>';
+    const deliv = (o.fulfillment !== 'teacher' && (st === 'pending' || st === 'processing'))
+      ? '<p style="font-weight:bold;color:#0e6fa8;margin:8px 0 0;font-size:15px;">📅 موعد التوصيل المتوقع: ' + formatArabicDayDate(getEstimatedDeliveryDate(o)) + '</p>' : '';
+    const items = (o.items || []).map(it => {
+      const stageLabel = it.stage ? (STAGE_LABELS_AR[it.stage] || it.stage) : '';
+      return esc2([it.title, stageLabel, it.grade].filter(Boolean).join(' — ')) + ' × ' + esc2(it.qty || 1);
+    });
+    const addr = [o.province, o.district, o.landmark].filter(Boolean).join(' — ');
+    const phone = o.phone || o.studentPhone || '';
+    const code = o.pressCode || o.customerId || '';
+    const price = Number(o.customerPrice || o.totalPrice) || 0;
+    const prob = o.hasProblem ? (o.problemText || 'يوجد ملاحظة على طلبك') : '';
+    box.innerHTML =
+      '<div class="card" style="background:' + S1.bg + ';border-inline-start:5px solid ' + S1.c + ';">' +
+        '<h3 style="margin:0 0 4px;color:' + S1.c + ';">' + S1.t + '</h3>' +
+        '<p style="margin:0;color:#5b6478;">' + S1.n + '</p>' + bar + deliv +
+      '</div>' +
+      (prob ? '<div class="card" style="background:#fef2f2;border-inline-start:5px solid #b91c1c;"><p style="margin:0;font-weight:bold;color:#991b1b;">⚠️ يوجد ملاحظة على طلبك:</p><p style="margin:6px 0 0;color:#7f1d1d;">' + esc2(prob) + '</p>' + kwWaBtn(code, prob) + '</div>' : '') +
+      '<div class="card">' +
+        '<p style="margin:0 0 8px;font-weight:bold;">تم تثبيت حجز طلبكم ✅ يرجى التأكد من الطلب ورقم الهاتف والعنوان</p>' +
+        (code ? '<p style="margin:0 0 6px;">🔢 رقم الطلب: <b dir="ltr">' + esc2(code) + '</b></p>' : '') +
+        '<p style="margin:0 0 6px;">👤 ' + esc2(o.studentName) + '</p>' +
+        (items.length ? '<p style="margin:0 0 6px;">📦 ' + items.join('<br>📦 ') + '</p>' : '') +
+        '<p style="margin:0 0 6px;font-weight:bold;color:#b8903c;font-size:18px;">💰 السعر الكلي: ' + price.toLocaleString('en-US') + ' د.ع</p>' +
+        (addr ? '<p style="margin:0 0 6px;color:#5b6478;">📍 ' + esc2(addr) + '</p>' : '') +
+        (phone ? '<p style="margin:0 0 6px;" dir="rtl">📞 <span dir="ltr">' + esc2(phone) + (o.altPhone ? ' — ' + esc2(o.altPhone) : '') + '</span></p>' : '') +
+        (o.fulfillment === 'teacher' ? '<p style="margin:0 0 6px;color:#5b6478;">🚚 التوصيل: الأستاذ ' + esc2(o.fulfillmentTeacherName || '') + '</p>' : '') +
+        (o.createdAt ? '<p style="margin:0;color:#8a90a3;font-size:13px;">🕒 وقت الحجز: ' + khFormatBookedAt(o.createdAt) + '</p>' : '') +
+        (o.waVerified ? '<p style="font-weight:bold;color:#15803d;margin:8px 0 0;">✅ طلبك مؤكَّد على واتساب</p>' : '') +
+      '</div>' +
+      ((o.waCode && !o.waVerified && st !== 'completed' && st !== 'cancelled') ? khWaConfirmHtml(o) : '') +
+      '<button class="btn secondary" onclick="openChat(\'order_' + orderId + '\',\'💬 طلبك — تعديل أو استفسار\')">💬 مراسلة المكتبة بخصوص هذا الطلب</button>';
+  };
   try {
     await ensureAuthed();
-    const doc = await db.collection('orders').doc(orderId).get();
-    if (!doc.exists) { box.innerHTML = '<div class="card"><p>ما لقينا هذا الطلب. تأكد من الرابط.</p></div>'; return; }
-    const o = doc.data();
-    const status = computeEffectiveStatus(o);
-    const itemsText = (o.items||[]).map(function(it) {
-      const stageLabel = it.stage ? (STAGE_LABELS_AR[it.stage] || it.stage) : '';
-      const parts = [it.title];
-      if (stageLabel) parts.push(stageLabel);
-      if (it.grade) parts.push(it.grade);
-      return parts.join(' — ') + ': ' + it.price + ' × ' + it.qty + ' = ' + (it.price*it.qty) + ' د.ع';
-    }).join('<br>');
-    box.innerHTML =
-      '<div class="card">' +
-        '<h3 style="margin:0 0 10px;">👋 مرحباً ' + o.studentName + '</h3>' +
-        '<p style="margin:0 0 6px;">📦 ' + itemsText + '</p>' +
-        (o.customerId ? '<p style="margin:0 0 6px;font-weight:bold;">🪪 رقم الزبون: ' + o.customerId + '</p>' : '') +
-        (o.createdAt ? '<p style="margin:0 0 6px;color:#5b6478;">🕒 وقت الحجز: ' + khFormatBookedAt(o.createdAt) + '</p>' : '') +
-        (o.studentPhone ? '<p style="margin:0 0 6px;">📞 ' + o.studentPhone + (o.altPhone ? ' — ' + o.altPhone : '') + '</p>' : '') +
-        '<p style="margin:0 0 6px;color:#8a90a3;">📍 ' + (o.province||'') + ' ' + (o.district?'- '+o.district:'') + (o.landmark ? ' — ' + o.landmark : '') + '</p>' +
-        '<p style="margin:0 0 6px;color:#5b6478;">' + (o.fulfillment === 'teacher' ? '🚚 التوصيل: الأستاذ ' + (o.fulfillmentTeacherName||'') : '🚚 التوصيل: المكتبة') + '</p>' +
-        '<p style="margin:0 0 6px;">مواد: ' + (o.subtotal||0) + ' د.ع + توصيل: ' + (o.deliveryFee||0) + ' د.ع</p>' +
-        '<p style="margin:0 0 10px;font-weight:bold;color:#b8903c;font-size:18px;">الإجمالي: ' + (o.totalPrice||0) + ' د.ع</p>' +
-        '<p style="font-weight:bold;color:#10203f;">الحالة الحالية: ' + (ORDER_STATUS_LABELS[status]||status) + '</p>' +
-        (o.fulfillment !== 'teacher' && (status === 'pending' || status === 'processing' || status === 'delivering') ? '<p style="font-weight:bold;color:#0e6fa8;margin-top:6px;font-size:16px;">📅 موعد التوصيل المحدد: ' + formatArabicDayDate(getEstimatedDeliveryDate(o)) + '</p>' : '') +
-        (status === 'completed' ? '<p style="font-weight:bold;color:#15803d;margin-top:6px;">✅ وصل الطلب</p>' : '') +
-        (o.waVerified ? '<p style="font-weight:bold;color:#15803d;margin-top:6px;">✅ طلبك مؤكَّد على واتساب</p>' : '') +
-      '</div>' +
-      ((o.waCode && !o.waVerified && status !== 'completed' && status !== 'cancelled') ? khWaConfirmHtml(o) : '') +
-      '<button class="btn secondary" onclick="openChat(\'order_' + orderId + '\',\'💬 طلبك — تعديل أو استفسار\')">💬 مراسلة المكتبة بخصوص هذا الطلب</button>';
+    libViewUnsub = db.collection('orders').doc(orderId).onSnapshot(doc => {
+      if (!doc.exists) { box.innerHTML = '<div class="card"><p>ما لقينا هذا الطلب. تأكد من الرابط، أو ربما تم إلغاؤه.</p></div>'; return; }
+      render1(doc.data());
+    }, err => { console.error(err); box.innerHTML = '<div class="card"><p>تعذّر تحميل الطلب. تأكد من اتصالك بالإنترنت.</p></div>'; });
   } catch(e) { console.error(e); box.innerHTML = '<div class="card"><p>تعذّر تحميل الطلب. تأكد من اتصالك بالإنترنت.</p></div>'; }
 }
 
